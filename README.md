@@ -19,7 +19,7 @@ API reference (DocC): <https://joshlacal.github.io/CatbirdBrand/>. Build it loca
 import CatbirdBrand
 
 let accent = Brand.color.catbird.accentLight       // "#5192FF"
-let onAccent = Brand.color.catbird.onAccent.light  // "#0B0D12"
+let onAccent = Brand.color.catbird.onAccent.light  // "#FFFFFF"
 let radius = Brand.radius.md                       // 12
 let minHit = Brand.control.height.minHitTarget     // 44
 let enterResponse = Brand.motion.enter.response    // 0.35
