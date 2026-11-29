@@ -30,15 +30,16 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 // MARK: - Core Token Parity Tests
 
 @Test func packageVersionMatchesSchemaUpgrade() {
-    #expect(Brand.version == "0.2.0")
+    #expect(Brand.version == "0.2.1")
 }
 
 @Test func catbirdAccentMatchesSpec() {
     #expect(Brand.color.catbird.accentLight == "#5192FF")
     #expect(Brand.color.catbird.accentDark == "#5192FF")
     #expect(Brand.color.catbird.gradientPartner == "#7FAEFF")
-    #expect(Brand.color.catbird.onAccent.light == "#0B0D12")
-    #expect(Brand.color.catbird.onAccent.dark == "#0B0D12")
+    // White-on-blue rule: #FFFFFF clears >= 3.0:1 on #5192FF (3.04:1), never dark ink on Catbird blue.
+    #expect(Brand.color.catbird.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.catbird.onAccent.dark == "#FFFFFF")
 }
 
 @Test func catbirdTextAccentIsAANormalSafe() {
@@ -135,24 +136,64 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(Brand.color.all["catbird"]?.accentLight == "#5192FF")
 }
 
+@Test func onAccentFollowsWhitePreferencePolicy() {
+    // White (#FFFFFF) is used whenever white clears WCAG AA UI/Large (>= 3.0:1);
+    // dark ink (#0B0D12) is reserved strictly for bright pastels where white < 3.0:1.
+    for (name, palette) in Brand.color.all {
+        let whiteLight = contrastRatio("#FFFFFF", on: palette.accentLight)
+        let expectedLight = whiteLight >= 3.0 ? "#FFFFFF" : "#0B0D12"
+        #expect(
+            palette.onAccent.light == expectedLight,
+            "\(name) onAccent.light should be \(expectedLight) (white ratio \(String(format: "%.2f", whiteLight)):1)"
+        )
+
+        let whiteDark = contrastRatio("#FFFFFF", on: palette.accentDark)
+        let expectedDark = whiteDark >= 3.0 ? "#FFFFFF" : "#0B0D12"
+        #expect(
+            palette.onAccent.dark == expectedDark,
+            "\(name) onAccent.dark should be \(expectedDark) (white ratio \(String(format: "%.2f", whiteDark)):1)"
+        )
+    }
+
+    // Explicit per-palette guards (light)
+    #expect(Brand.color.catbird.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.twilight.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.lavender.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.dusk.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.midnight.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.sunrise.onAccent.light == "#0B0D12")
+    #expect(Brand.color.aurora.onAccent.light == "#0B0D12")
+
+    // Explicit per-palette guards (dark)
+    #expect(Brand.color.catbird.onAccent.dark == "#FFFFFF")
+    #expect(Brand.color.midnight.onAccent.dark == "#FFFFFF")
+    #expect(Brand.color.twilight.onAccent.dark == "#0B0D12")
+    #expect(Brand.color.lavender.onAccent.dark == "#0B0D12")
+    #expect(Brand.color.sunrise.onAccent.dark == "#0B0D12")
+    #expect(Brand.color.aurora.onAccent.dark == "#0B0D12")
+    #expect(Brand.color.dusk.onAccent.dark == "#0B0D12")
+}
+
 @Test func allSevenPalettesPassWCAGAcrossAllThreeModes() {
     let light = Brand.color.light
     let dim = Brand.color.dim
     let black = Brand.color.trueBlack
 
     for (name, palette) in Brand.color.all {
-        // Light mode text accent & onAccent ink
+        // Light mode text accent (>= 4.5:1), onAccent ink (>= 3.0:1 UI/Large),
+        // and High Contrast deepened solid fill (#FFFFFF on accentText >= 4.5:1)
         #expect(contrastRatio(palette.accentText, on: light.canvas) >= 4.5, "\(name) accentText on light.canvas")
         #expect(contrastRatio(palette.accentText, on: light.card) >= 4.5, "\(name) accentText on light.card")
-        #expect(contrastRatio(palette.onAccent.light, on: palette.accentLight) >= 4.5, "\(name) onAccent.light")
+        #expect(contrastRatio(palette.onAccent.light, on: palette.accentLight) >= 3.0, "\(name) onAccent.light")
+        #expect(contrastRatio("#FFFFFF", on: palette.accentText) >= 4.5, "\(name) High Contrast #FFFFFF on accentText")
 
-        // Dim mode text accent & onAccent ink
+        // Dim mode text accent (>= 4.5:1) & onAccent ink (>= 3.0:1 UI/Large)
         #expect(contrastRatio(palette.accentTextDark, on: dim.background) >= 4.5, "\(name) accentTextDark on dim.background")
         #expect(contrastRatio(palette.accentTextDark, on: dim.surface) >= 4.5, "\(name) accentTextDark on dim.surface")
         #expect(contrastRatio(palette.accentTextDark, on: dim.surfaceContainer) >= 4.5, "\(name) accentTextDark on dim.surfaceContainer")
-        #expect(contrastRatio(palette.onAccent.dark, on: palette.accentDark) >= 4.5, "\(name) onAccent.dark")
+        #expect(contrastRatio(palette.onAccent.dark, on: palette.accentDark) >= 3.0, "\(name) onAccent.dark")
 
-        // True Black mode text accent
+        // True Black mode text accent (>= 4.5:1)
         #expect(contrastRatio(palette.accentTextDark, on: black.background) >= 4.5, "\(name) accentTextDark on trueBlack.background")
         #expect(contrastRatio(palette.accentTextDark, on: black.surface) >= 4.5, "\(name) accentTextDark on trueBlack.surface")
         #expect(contrastRatio(palette.accentTextDark, on: black.surfaceContainer) >= 4.5, "\(name) accentTextDark on trueBlack.surfaceContainer")

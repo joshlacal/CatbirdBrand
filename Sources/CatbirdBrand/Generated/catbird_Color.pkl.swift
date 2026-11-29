@@ -90,7 +90,8 @@ extension catbird_Color {
         /// Text-safe accent for light mode. Inline links, @mentions,
         /// hashtags, accent-colored text at body size and regular weight.
         /// Clears WCAG AA-normal (≥4.5:1) on both light canvas (`#FFFFFF`)
-        /// and light card (`#F2F2F7`) surfaces.
+        /// and light card (`#F2F2F7`) surfaces. Also used as the deepened
+        /// solid fill under High Contrast so white labels clear ≥4.5:1.
         public var accentText: String
 
         /// Text-safe accent for dark mode. Same role as accentText on the
@@ -102,7 +103,8 @@ extension catbird_Color {
         /// at 135°). Stays constant across light and dark modes.
         public var gradientPartner: String
 
-        /// WCAG AA-normal (≥4.5:1) foreground ink on chrome accent fills.
+        /// WCAG AA UI/Large (≥3.0:1) foreground ink on chrome accent fills
+        /// (`#FFFFFF` preferred whenever white ≥3.0:1; `#0B0D12` on pastels <3.0:1).
         public var onAccent: OnAccent
 
         public init(
@@ -122,8 +124,11 @@ extension catbird_Color {
         }
     }
 
-    /// WCAG AA-normal (≥4.5:1) foreground ink drawn on top of a palette's chrome
-    /// accent fill in light and dark modes (`#FFFFFF` or `#0B0D12`).
+    /// WCAG AA UI/Large (≥3.0:1) foreground ink drawn on top of a palette's chrome
+    /// accent fill in light and dark modes (`#FFFFFF` whenever white clears ≥3.0:1;
+    /// `#0B0D12` only on bright pastels where white falls below 3.0:1). Under High
+    /// Contrast, apps deepen solid accent fills to `accentText` so `#FFFFFF` clears
+    /// ≥4.5:1 (AA-normal).
     public struct OnAccent: PklRegisteredType, Decodable, Hashable, Sendable {
         public static let registeredIdentifier: String = "catbird.Color#OnAccent"
 
