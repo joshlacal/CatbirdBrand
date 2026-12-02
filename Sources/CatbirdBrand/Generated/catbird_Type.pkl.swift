@@ -25,6 +25,8 @@ extension catbird_Type {
         /// Wordmark — the one place weight 900 is allowed.
         public var wordmark: Role
 
+        public var measure: Measure
+
         public init(
             primary: FontFamily,
             display: Role,
@@ -32,7 +34,8 @@ extension catbird_Type {
             title: Role,
             body: Role,
             caption: Role,
-            wordmark: Role
+            wordmark: Role,
+            measure: Measure
         ) {
             self.primary = primary
             self.display = display
@@ -41,6 +44,7 @@ extension catbird_Type {
             self.body = body
             self.caption = caption
             self.wordmark = wordmark
+            self.measure = measure
         }
     }
 
@@ -89,6 +93,75 @@ extension catbird_Type {
             self.widthPercent = widthPercent
             self.trackingEm = trackingEm
             self.useDisplayFont = useDisplayFont
+        }
+    }
+
+    /// Responsive reading measure and macOS reading-body scale tokens.
+    /// Keeps line lengths in the optimal ~60–70ch editorial range across Dynamic Type,
+    /// custom font-size settings, line-spacing presets, and iPadOS/macOS viewports.
+    public struct Measure: PklRegisteredType, Decodable, Hashable, Sendable {
+        public static let registeredIdentifier: String = "catbird.Type#Measure"
+
+        /// Em delta applied to `targetEm` for user line-spacing presets:
+        /// tight (<= 0.85x) subtracts `lineSpacingEmDelta`, normal adds 0,
+        /// relaxed (>= 1.2x) adds `lineSpacingEmDelta`.
+        public var lineSpacingEmDelta: Float64
+
+        /// Native macOS (non-Catalyst) body reading scale relative to the 17pt iOS base
+        /// (~15pt reading body for post/DM/prose copy vs 0.765 / ~13pt for UI chrome).
+        public var macOSReadingBodyScale: Float64
+
+        /// Primary feed, thread, profile, chat, and notification reading lane (includes avatar gutter).
+        public var feed: MeasureSpec
+
+        /// Full-bleed prose paragraphs without an avatar gutter (Ask Catbird, notices, legal/moderation copy).
+        public var prose: MeasureSpec
+
+        /// Compact forms, gates, and focused decision dialogs.
+        public var form: MeasureSpec
+
+        /// Multi-card, discovery browser, product page, and request-list shells.
+        public var wide: MeasureSpec
+
+        public init(
+            lineSpacingEmDelta: Float64,
+            macOSReadingBodyScale: Float64,
+            feed: MeasureSpec,
+            prose: MeasureSpec,
+            form: MeasureSpec,
+            wide: MeasureSpec
+        ) {
+            self.lineSpacingEmDelta = lineSpacingEmDelta
+            self.macOSReadingBodyScale = macOSReadingBodyScale
+            self.feed = feed
+            self.prose = prose
+            self.form = form
+            self.wide = wide
+        }
+    }
+
+    /// Font-relative reading measure specification for a layout role.
+    /// Resolved width = roundTo4pt(clamp(bodyPt * (targetEm + lineDelta) + rowChromePt, minPt, maxPt)).
+    public struct MeasureSpec: PklRegisteredType, Decodable, Hashable, Sendable {
+        public static let registeredIdentifier: String = "catbird.Type#MeasureSpec"
+
+        /// Target body-em column width for the text area itself (~60–70ch sweet spot).
+        public var targetEm: Float64
+
+        /// Horizontal row chrome (avatar + gutters + horizontal padding) in points.
+        public var rowChromePt: Int
+
+        /// Minimum resolved column width in points on regular/desktop viewports.
+        public var minPt: Int
+
+        /// Maximum resolved column width in points on regular/desktop viewports.
+        public var maxPt: Int
+
+        public init(targetEm: Float64, rowChromePt: Int, minPt: Int, maxPt: Int) {
+            self.targetEm = targetEm
+            self.rowChromePt = rowChromePt
+            self.minPt = minPt
+            self.maxPt = maxPt
         }
     }
 

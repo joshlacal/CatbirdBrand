@@ -30,7 +30,7 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 // MARK: - Core Token Parity Tests
 
 @Test func packageVersionMatchesSchemaUpgrade() {
-    #expect(Brand.version == "0.2.1")
+    #expect(Brand.version == "0.2.2")
 }
 
 @Test func catbirdAccentMatchesSpec() {
@@ -59,6 +59,84 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(Brand.type.wordmark.weight == 900)
     #expect(Brand.type.display.weight == 800)
     #expect(Brand.type.headline.weight == 700)
+}
+
+@Test func measureTokensMatchCanonicalContract() {
+    let measure = Brand.type.measure
+
+    #expect(measure.lineSpacingEmDelta == 1.5)
+    #expect(measure.macOSReadingBodyScale == 0.882)
+
+    #expect(measure.feed.targetEm == 30.5)
+    #expect(measure.feed.rowChromePt == 78)
+    #expect(measure.feed.minPt == 520)
+    #expect(measure.feed.maxPt == 740)
+
+    #expect(measure.prose.targetEm == 31.0)
+    #expect(measure.prose.rowChromePt == 32)
+    #expect(measure.prose.minPt == 480)
+    #expect(measure.prose.maxPt == 680)
+
+    #expect(measure.form.targetEm == 27.5)
+    #expect(measure.form.rowChromePt == 32)
+    #expect(measure.form.minPt == 440)
+    #expect(measure.form.maxPt == 560)
+
+    #expect(measure.wide.targetEm == 40.5)
+    #expect(measure.wide.rowChromePt == 32)
+    #expect(measure.wide.minPt == 720)
+    #expect(measure.wide.maxPt == 800)
+}
+
+@Test func measureFormulaResolvesExpectedFourPointWidths() {
+    let measure = Brand.type.measure
+
+    func resolve(
+        _ spec: catbird_Type.MeasureSpec,
+        bodyPt: Double,
+        lineSpacingMultiplier: Double = 1.0
+    ) -> Int {
+        let lineDelta: Double
+        if lineSpacingMultiplier <= 0.85 {
+            lineDelta = -measure.lineSpacingEmDelta
+        } else if lineSpacingMultiplier >= 1.2 {
+            lineDelta = measure.lineSpacingEmDelta
+        } else {
+            lineDelta = 0.0
+        }
+        let raw = bodyPt * (spec.targetEm + lineDelta) + Double(spec.rowChromePt)
+        let clamped = min(Double(spec.maxPt), max(Double(spec.minPt), raw))
+        return Int((clamped / 4.0).rounded() * 4.0)
+    }
+
+    // iPad default (17pt body)
+    #expect(resolve(measure.feed, bodyPt: 17.0) == 596)
+    #expect(resolve(measure.prose, bodyPt: 17.0) == 560)
+    #expect(resolve(measure.form, bodyPt: 17.0) == 500)
+    #expect(resolve(measure.wide, bodyPt: 17.0) == 720)
+
+    // iPad custom sizes & AX1
+    #expect(resolve(measure.feed, bodyPt: 14.45) == 520)
+    #expect(resolve(measure.feed, bodyPt: 19.55) == 676)
+    #expect(resolve(measure.feed, bodyPt: 28.0) == 740)
+    #expect(resolve(measure.prose, bodyPt: 28.0) == 680)
+    #expect(resolve(measure.form, bodyPt: 28.0) == 560)
+    #expect(resolve(measure.wide, bodyPt: 28.0) == 800)
+
+    // Line-spacing delta at iPad default (17pt)
+    #expect(resolve(measure.feed, bodyPt: 17.0, lineSpacingMultiplier: 0.85) == 572)
+    #expect(resolve(measure.feed, bodyPt: 17.0, lineSpacingMultiplier: 1.2) == 624)
+
+    // Native macOS reading body (~15pt = 17pt * 0.882)
+    let macReadingPt = 17.0 * measure.macOSReadingBodyScale
+    #expect(resolve(measure.feed, bodyPt: 15.0) == 536)
+    #expect(resolve(measure.feed, bodyPt: macReadingPt) == 536)
+    #expect(resolve(measure.prose, bodyPt: 15.0) == 496)
+    #expect(resolve(measure.prose, bodyPt: macReadingPt) == 496)
+    #expect(resolve(measure.form, bodyPt: 15.0) == 444)
+    #expect(resolve(measure.form, bodyPt: macReadingPt) == 444)
+    #expect(resolve(measure.wide, bodyPt: 15.0) == 720)
+    #expect(resolve(measure.wide, bodyPt: macReadingPt) == 720)
 }
 
 @Test func radiusScaleMatchesAdoptedInAppScale() {
