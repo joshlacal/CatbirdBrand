@@ -24,6 +24,7 @@ let radius = Brand.radius.md                       // 12
 let minHit = Brand.control.height.minHitTarget     // 44
 let enterResponse = Brand.motion.enter.response    // 0.35
 let displayWidth = Brand.type.display.widthPercent // 125
+let feedMeasure = Brand.type.measure.feed          // targetEm: 30.5, rowChromePt: 78, minPt: 520, maxPt: 740
 ```
 
 ## Regenerating
