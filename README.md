@@ -1,6 +1,6 @@
 # CatbirdBrand
 
-Swift package exposing generated Catbird design-system tokens to iOS, iPadOS, watchOS, macOS, tvOS, and visionOS apps.
+Use CatbirdBrand to read Catbird’s design tokens from Swift. The package supports iOS and iPadOS 17, macOS 14, watchOS 10, tvOS 17, and visionOS 1 or later.
 
 ## Documentation
 
@@ -27,14 +27,16 @@ let displayWidth = Brand.type.display.widthPercent // 125
 let feedMeasure = Brand.type.measure.feed          // targetEm: 30.5, rowChromePt: 78, minPt: 520, maxPt: 740
 ```
 
-## Regenerating
+## Regenerate and verify the tokens
+
+Install the Pkl CLI and `jq`. The script reads `../docs/brand/tokens` in the full Catbird workspace. For a separate package checkout, set `CATBIRD_BRAND_TOKENS_DIR` to the directory containing `Catbird.pkl` and its modules. The script replaces the generated Swift files and bundled JSON.
 
 ```bash
 ./Scripts/generate.sh
 swift test
 ```
 
-CI verifies that regeneration matches the checked-in snapshot and generated Swift files, passes WCAG AA contrast checks, and passes all package tests.
+Review the generated diff and run `swift test` to check the token values, reading widths, and color contrast thresholds. The repository’s GitHub Actions workflow builds the DocC reference with `Scripts/build-docs-site.sh`.
 
 ## Dependency
 
