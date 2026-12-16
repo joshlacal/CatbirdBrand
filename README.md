@@ -6,6 +6,16 @@ Use CatbirdBrand to read Catbird’s design tokens from Swift. The package suppo
 
 API reference (DocC): <https://joshlacal.github.io/CatbirdBrand/>. Build it locally with `Scripts/build-docs-site.sh`.
 
+## Installation
+
+Add `CatbirdBrand` (`0.2.2` or later) to your `Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/joshlacal/CatbirdBrand.git", from: "0.2.2"),
+]
+```
+
 ## What's inside
 
 - `Sources/CatbirdBrand/Generated/` — Swift types emitted by `pkl run @pkl.swift/gen.pkl` against the Pkl modules at `../docs/brand/tokens/`. Do not hand-edit.
@@ -29,15 +39,19 @@ let feedMeasure = Brand.type.measure.feed          // targetEm: 30.5, rowChromeP
 
 ## Regenerate and verify the tokens
 
-Install the Pkl CLI and `jq`. The script reads `../docs/brand/tokens` in the full Catbird workspace. For a separate package checkout, set `CATBIRD_BRAND_TOKENS_DIR` to the directory containing `Catbird.pkl` and its modules. The script replaces the generated Swift files and bundled JSON.
+Install the Pkl CLI and `jq`. `Scripts/generate.sh` reads `../docs/brand/tokens` in the full Catbird workspace. For a separate package checkout, set `CATBIRD_BRAND_TOKENS_DIR` to the directory containing `Catbird.pkl` and its modules. The script replaces the generated Swift files and bundled JSON.
 
 ```bash
 ./Scripts/generate.sh
 swift test
 ```
 
-Review the generated diff and run `swift test` to check the token values, reading widths, and color contrast thresholds. The repository’s GitHub Actions workflow builds the DocC reference with `Scripts/build-docs-site.sh`.
+When editing shared Pkl modules in the full Catbird workspace, run `./docs/brand/scripts/gen-all.sh` from the workspace root (`../docs/brand/scripts/gen-all.sh` from this package) so Swift, Kotlin, Rust, and web token outputs stay synchronized. Review the generated diff and run `swift test` to check the token values, reading widths, and color contrast thresholds. The repository’s GitHub Actions workflow builds the DocC reference with `Scripts/build-docs-site.sh`.
 
 ## Dependency
 
 This package depends on [apple/pkl-swift](https://github.com/apple/pkl-swift) for the generated types' `PklCodingKey` decoding. The PklSwift runtime is only used for JSON decoding in this package — no live Pkl evaluation is performed at runtime.
+
+## License
+
+Licensed under either the [MIT license](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE), at your option.
