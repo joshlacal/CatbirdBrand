@@ -91,52 +91,34 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 @Test func measureFormulaResolvesExpectedFourPointWidths() {
     let measure = Brand.type.measure
 
-    func resolve(
-        _ spec: catbird_Type.MeasureSpec,
-        bodyPt: Double,
-        lineSpacingMultiplier: Double = 1.0
-    ) -> Int {
-        let lineDelta: Double
-        if lineSpacingMultiplier <= 0.85 {
-            lineDelta = -measure.lineSpacingEmDelta
-        } else if lineSpacingMultiplier >= 1.2 {
-            lineDelta = measure.lineSpacingEmDelta
-        } else {
-            lineDelta = 0.0
-        }
-        let raw = bodyPt * (spec.targetEm + lineDelta) + Double(spec.rowChromePt)
-        let clamped = min(Double(spec.maxPt), max(Double(spec.minPt), raw))
-        return Int((clamped / 4.0).rounded() * 4.0)
-    }
-
     // iPad default (17pt body)
-    #expect(resolve(measure.feed, bodyPt: 17.0) == 596)
-    #expect(resolve(measure.prose, bodyPt: 17.0) == 560)
-    #expect(resolve(measure.form, bodyPt: 17.0) == 500)
-    #expect(resolve(measure.wide, bodyPt: 17.0) == 720)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 17.0) == 596)
+    #expect(measure.prose.resolvedWidthPt(bodyPt: 17.0) == 560)
+    #expect(measure.form.resolvedWidthPt(bodyPt: 17.0) == 500)
+    #expect(measure.wide.resolvedWidthPt(bodyPt: 17.0) == 720)
 
     // iPad custom sizes & AX1
-    #expect(resolve(measure.feed, bodyPt: 14.45) == 520)
-    #expect(resolve(measure.feed, bodyPt: 19.55) == 676)
-    #expect(resolve(measure.feed, bodyPt: 28.0) == 740)
-    #expect(resolve(measure.prose, bodyPt: 28.0) == 680)
-    #expect(resolve(measure.form, bodyPt: 28.0) == 560)
-    #expect(resolve(measure.wide, bodyPt: 28.0) == 800)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 14.45) == 520)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 19.55) == 676)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 28.0) == 740)
+    #expect(measure.prose.resolvedWidthPt(bodyPt: 28.0) == 680)
+    #expect(measure.form.resolvedWidthPt(bodyPt: 28.0) == 560)
+    #expect(measure.wide.resolvedWidthPt(bodyPt: 28.0) == 800)
 
     // Line-spacing delta at iPad default (17pt)
-    #expect(resolve(measure.feed, bodyPt: 17.0, lineSpacingMultiplier: 0.85) == 572)
-    #expect(resolve(measure.feed, bodyPt: 17.0, lineSpacingMultiplier: 1.2) == 624)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 17.0, lineSpacingMultiplier: 0.85) == 572)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 17.0, lineSpacingMultiplier: 1.2) == 624)
 
     // Native macOS reading body (~15pt = 17pt * 0.882)
-    let macReadingPt = 17.0 * measure.macOSReadingBodyScale
-    #expect(resolve(measure.feed, bodyPt: 15.0) == 536)
-    #expect(resolve(measure.feed, bodyPt: macReadingPt) == 536)
-    #expect(resolve(measure.prose, bodyPt: 15.0) == 496)
-    #expect(resolve(measure.prose, bodyPt: macReadingPt) == 496)
-    #expect(resolve(measure.form, bodyPt: 15.0) == 444)
-    #expect(resolve(measure.form, bodyPt: macReadingPt) == 444)
-    #expect(resolve(measure.wide, bodyPt: 15.0) == 720)
-    #expect(resolve(measure.wide, bodyPt: macReadingPt) == 720)
+    let macReadingPt = measure.macOSReadingBodyPt()
+    #expect(measure.feed.resolvedWidthPt(bodyPt: 15.0) == 536)
+    #expect(measure.feed.resolvedWidthPt(bodyPt: macReadingPt) == 536)
+    #expect(measure.prose.resolvedWidthPt(bodyPt: 15.0) == 496)
+    #expect(measure.prose.resolvedWidthPt(bodyPt: macReadingPt) == 496)
+    #expect(measure.form.resolvedWidthPt(bodyPt: 15.0) == 444)
+    #expect(measure.form.resolvedWidthPt(bodyPt: macReadingPt) == 444)
+    #expect(measure.wide.resolvedWidthPt(bodyPt: 15.0) == 720)
+    #expect(measure.wide.resolvedWidthPt(bodyPt: macReadingPt) == 720)
 }
 
 @Test func radiusScaleMatchesAdoptedInAppScale() {
@@ -329,4 +311,59 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 @Test func materialBindingsPresent() {
     #expect(Brand.material.regular.iosSwiftUIMaterial == ".regularMaterial")
     #expect(Brand.material.regular.androidElevationDp == 3)
+}
+
+@Test func measureModuleHelperDelegatesWithInstanceDelta() {
+    let measure = Brand.type.measure
+    #expect(measure.resolvedWidthPt(for: measure.feed, bodyPt: 17.0) == 596)
+    #expect(measure.resolvedWidthPt(for: measure.feed, bodyPt: 17.0, lineSpacingMultiplier: 0.85) == 572)
+    #expect(measure.resolvedWidthPt(for: measure.feed, bodyPt: 17.0, lineSpacingMultiplier: 1.2) == 624)
+
+    let customMeasure = catbird_Type.Measure(
+        lineSpacingEmDelta: 2.0,
+        macOSReadingBodyScale: measure.macOSReadingBodyScale,
+        feed: measure.feed,
+        prose: measure.prose,
+        form: measure.form,
+        wide: measure.wide
+    )
+    // 17.0 * (30.5 + 2.0) + 78 = 630.5 -> rounded to 4pt = 632
+    #expect(customMeasure.resolvedWidthPt(for: customMeasure.feed, bodyPt: 17.0, lineSpacingMultiplier: 1.2) == 632)
+}
+
+@Test func surfaceSchemeProtocolUnifiesLightDimAndTrueBlackModes() {
+    let lightScheme: any SurfaceScheme = Brand.color.scheme(for: .light)
+    #expect(lightScheme.background == "#FFFFFF")
+    #expect(lightScheme.surface == "#F2F2F7")
+    #expect(lightScheme.surfaceContainer == "#FFFFFF")
+    #expect(lightScheme.surfaceContainerHigh == "#F2F2F7")
+    #expect(lightScheme.onSurface == "#111318")
+    #expect(lightScheme.onSurfaceVariant == "#5C5F66")
+    #expect(lightScheme.border == Brand.color.border(for: .light))
+    #expect(lightScheme.border.subtle == "#D1D1D6")
+    #expect(lightScheme.border.prominent == "#76767B")
+
+    let dimScheme: any SurfaceScheme = Brand.color.scheme(for: .dim)
+    #expect(dimScheme.background == "#111318")
+    #expect(dimScheme.surface == "#1D1F26")
+    #expect(dimScheme.surfaceContainer == "#23252D")
+    #expect(dimScheme.surfaceContainerHigh == "#2A2D36")
+    #expect(dimScheme.onSurface == "#E6E6EC")
+    #expect(dimScheme.onSurfaceVariant == "#A8A8B0")
+    #expect(dimScheme.border == Brand.color.border(for: .dim))
+    #expect(dimScheme.border.subtle == "#323540")
+    #expect(dimScheme.border.prominent == "#6E7280")
+
+    let trueBlackScheme: any SurfaceScheme = Brand.color.scheme(for: .trueBlack)
+    #expect(trueBlackScheme.background == "#000000")
+    #expect(trueBlackScheme.surface == "#0A0A0A")
+    #expect(trueBlackScheme.surfaceContainer == "#121212")
+    #expect(trueBlackScheme.surfaceContainerHigh == "#1A1A1A")
+    #expect(trueBlackScheme.onSurface == "#F5F5F7")
+    #expect(trueBlackScheme.onSurfaceVariant == "#8E8E93")
+    #expect(trueBlackScheme.border == Brand.color.border(for: .trueBlack))
+    #expect(trueBlackScheme.border.subtle == "#262629")
+    #expect(trueBlackScheme.border.prominent == "#636366")
+
+    #expect(ThemeMode.allCases == [.light, .dim, .trueBlack])
 }
