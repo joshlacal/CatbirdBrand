@@ -52,6 +52,20 @@ When editing shared Pkl modules in the full Catbird workspace, run `./docs/brand
 
 This package depends on [apple/pkl-swift](https://github.com/apple/pkl-swift) for the generated types' `PklCodingKey` decoding. The PklSwift runtime is only used for JSON decoding in this package — no live Pkl evaluation is performed at runtime.
 
+## Formatting and git hooks
+
+Enable the repository pre-commit hook to run `swift format lint --strict` on staged handwritten Swift files before committing (generated files under `Sources/CatbirdBrand/Generated/` are skipped automatically):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+To auto-format handwritten files locally using `.swift-format`:
+
+```bash
+swift format format --in-place Package.swift Sources/CatbirdBrand/Brand.swift Tests
+```
+
 ## License
 
 Licensed under either the [MIT license](LICENSE-MIT) or the [Apache License 2.0](LICENSE-APACHE), at your option.
