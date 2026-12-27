@@ -12,23 +12,34 @@ let package = Package(
     ],
     products: [
         .library(name: "CatbirdBrand", targets: ["CatbirdBrand"]),
+        .library(name: "CatbirdBrandUI", targets: ["CatbirdBrandUI"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/apple/pkl-swift", from: "0.8.2"),
+        .package(url: "https://github.com/apple/pkl-swift", from: "0.8.2")
     ],
     targets: [
         .target(
             name: "CatbirdBrand",
             dependencies: [
-                .product(name: "PklSwift", package: "pkl-swift"),
+                .product(name: "PklSwift", package: "pkl-swift")
             ],
             path: "Sources/CatbirdBrand",
             resources: [.process("Resources")]
+        ),
+        .target(
+            name: "CatbirdBrandUI",
+            dependencies: ["CatbirdBrand"],
+            path: "Sources/CatbirdBrandUI"
         ),
         .testTarget(
             name: "CatbirdBrandTests",
             dependencies: ["CatbirdBrand"],
             path: "Tests/CatbirdBrandTests"
+        ),
+        .testTarget(
+            name: "CatbirdBrandUITests",
+            dependencies: ["CatbirdBrand", "CatbirdBrandUI"],
+            path: "Tests/CatbirdBrandUITests"
         ),
     ]
 )
