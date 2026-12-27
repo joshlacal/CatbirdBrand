@@ -1,0 +1,86 @@
+name: CI
+
+# Runs Debug and Release unit tests with strict concurrency and warnings-as-errors,
+# and verifies Release builds against every declared Apple simulator SDK.
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-and-test:
+    name: Test and build SDKs
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Verify toolchain
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Test Debug and Release on macOS
+        run: |
+          set -euo pipefail
+          xcrun swift test \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+          xcrun swift test -c release \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+
+      - name: Build simulator SDKs in Release
+        run: |
+          set -euo pipefail
+          canonical_developer_dir="$(cd "$DEVELOPER_DIR" && pwd -P)"
+          scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/catbirdbrand-platform-sdks.XXXXXX")"
+          trap 'rm -rf "$scratch"' EXIT
+
+          platforms=(
+            "iphonesimulator arm64-apple-ios17.0-simulator"
+            "watchsimulator arm64-apple-watchos10.0-simulator"
+            "appletvsimulator arm64-apple-tvos17.0-simulator"
+            "xrsimulator arm64-apple-xros1.0-simulator"
+          )
+
+          for entry in "${platforms[@]}"; do
+            sdk_name=${entry%% *}
+            triple=${entry##* }
+            sdk_path="$(xcrun --sdk "$sdk_name" --show-sdk-path)"
+            canonical_sdk_path="$(cd "$sdk_path" && pwd -P)"
+            case "$canonical_sdk_path" in
+              "$canonical_developer_dir"/*) ;;
+              *)
+                echo "$sdk_name SDK is outside DEVELOPER_DIR: $sdk_path" >&2
+                exit 1
+                ;;
+            esac
+            sdk_version="$(xcrun --sdk "$sdk_name" --show-sdk-version)"
+            echo "Building Release for $triple against $sdk_name $sdk_version"
+            xcrun swift build \
+              --configuration release \
+              --triple "$triple" \
+              --sdk "$sdk_path" \
+              --scratch-path "$scratch/$sdk_name" \
+              -Xswiftc -strict-concurrency=complete \
+              -Xswiftc -warnings-as-errors
+          done
