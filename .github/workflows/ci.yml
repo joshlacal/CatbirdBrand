@@ -1,0 +1,112 @@
+name: CI
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-codegen:
+    name: Validate tokens and codegen parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Validate tokens.json structure and generated files
+        run: |
+          set -euo pipefail
+          TOKENS_JSON="Sources/CatbirdBrand/Resources/tokens.json"
+          test -s "$TOKENS_JSON"
+          jq -e '
+            type == "object"
+            and (.version | type == "string" and length > 0)
+            and (.color | type == "object")
+            and (.space | type == "object")
+            and (.radius | type == "object")
+            and (.control | type == "object")
+            and (.type | type == "object")
+            and (.motion | type == "object")
+            and (.material | type == "object")
+          ' "$TOKENS_JSON" > /dev/null
+
+          for module in Color Space Radius Control Type Motion Material; do
+            test -s "Sources/CatbirdBrand/Generated/catbird_${module}.pkl.swift"
+          done
+          echo "Validated $TOKENS_JSON and all 7 generated Swift files."
+
+      - name: Check pkl-swift version parity
+        run: |
+          set -euo pipefail
+          script_version=$(sed -nE 's|.*pkl\.swift@([^#]+)#/gen\.pkl.*|\1|p' Scripts/generate.sh | head -n 1)
+          resolved_version=$(jq -r '.pins[] | select(.identity == "pkl-swift") | .state.version' Package.resolved)
+
+          if [[ -z "$script_version" ]]; then
+            echo "error: could not extract pkl.swift version from Scripts/generate.sh" >&2
+            exit 1
+          fi
+          if [[ -z "$resolved_version" ]]; then
+            echo "error: could not extract pkl-swift version from Package.resolved" >&2
+            exit 1
+          fi
+          if [[ "$script_version" != "$resolved_version" ]]; then
+            echo "error: pkl-swift version mismatch: Scripts/generate.sh uses $script_version, Package.resolved pins $resolved_version" >&2
+            exit 1
+          fi
+          echo "pkl-swift version parity verified: $script_version"
+
+      - name: Check regeneration drift when token source directory is available
+        env:
+          CATBIRD_BRAND_TOKENS_DIR: ${{ vars.CATBIRD_BRAND_TOKENS_DIR }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CATBIRD_BRAND_TOKENS_DIR:-}" || ! -d "$CATBIRD_BRAND_TOKENS_DIR" ]]; then
+            echo "CATBIRD_BRAND_TOKENS_DIR is not available on this runner; skipping full Pkl regeneration."
+            exit 0
+          fi
+
+          bash Scripts/generate.sh
+          git diff --exit-code -- Sources/CatbirdBrand/Generated Sources/CatbirdBrand/Resources/tokens.json
+          untracked=$(git status --porcelain -- Sources/CatbirdBrand/Generated Sources/CatbirdBrand/Resources/tokens.json)
+          if [[ -n "$untracked" ]]; then
+            echo "error: uncommitted generated file changes detected:" >&2
+            echo "$untracked" >&2
+            exit 1
+          fi
+
+  test:
+    name: Run Swift tests
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Show toolchain
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Run swift test
+        run: swift test
