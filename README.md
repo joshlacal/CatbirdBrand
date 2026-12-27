@@ -28,7 +28,7 @@ dependencies: [
 ```swift
 import CatbirdBrand
 
-let accent = Brand.color.catbird.accentLight       // "#5192FF"
+let accent = Brand.color.catbird.accentLight       // "#4087FF"
 let onAccent = Brand.color.catbird.onAccent.light  // "#FFFFFF"
 let radius = Brand.radius.md                       // 12
 let minHit = Brand.control.height.minHitTarget     // 44

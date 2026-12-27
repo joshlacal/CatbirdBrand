@@ -34,10 +34,10 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 }
 
 @Test func catbirdAccentMatchesSpec() {
-    #expect(Brand.color.catbird.accentLight == "#5192FF")
+    #expect(Brand.color.catbird.accentLight == "#4087FF")
     #expect(Brand.color.catbird.accentDark == "#5192FF")
     #expect(Brand.color.catbird.gradientPartner == "#7FAEFF")
-    // White-on-blue rule: #FFFFFF clears >= 3.0:1 on #5192FF (3.04:1), never dark ink on Catbird blue.
+    // White-on-blue rule: #FFFFFF clears >= 3.0:1 on #4087FF (3.43:1) and #5192FF (3.04:1), never dark ink on Catbird blue.
     #expect(Brand.color.catbird.onAccent.light == "#FFFFFF")
     #expect(Brand.color.catbird.onAccent.dark == "#FFFFFF")
 }
@@ -197,7 +197,7 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(Brand.color.dim.surfaceContainerHigh == "#2A2D36")
     #expect(Brand.color.dim.border == Brand.color.border.dim)
     #expect(Brand.color.border.dim.subtle == "#323540")
-    #expect(Brand.color.border.dim.prominent == "#6E7280")
+    #expect(Brand.color.border.dim.prominent == "#727785")
 
     // True Black
     #expect(Brand.color.trueBlack.background == "#000000")
@@ -206,12 +206,12 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(Brand.color.trueBlack.surfaceContainerHigh == "#1A1A1A")
     #expect(Brand.color.trueBlack.border == Brand.color.border.trueBlack)
     #expect(Brand.color.border.trueBlack.subtle == "#262629")
-    #expect(Brand.color.border.trueBlack.prominent == "#636366")
+    #expect(Brand.color.border.trueBlack.prominent == "#67676A")
 }
 
 @Test func sevenPalettesExist() {
     #expect(Brand.color.all.count == 7)
-    #expect(Brand.color.all["catbird"]?.accentLight == "#5192FF")
+    #expect(Brand.color.all["catbird"]?.accentLight == "#4087FF")
 }
 
 @Test func onAccentFollowsWhitePreferencePolicy() {
@@ -239,8 +239,8 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(Brand.color.lavender.onAccent.light == "#FFFFFF")
     #expect(Brand.color.dusk.onAccent.light == "#FFFFFF")
     #expect(Brand.color.midnight.onAccent.light == "#FFFFFF")
-    #expect(Brand.color.sunrise.onAccent.light == "#0B0D12")
-    #expect(Brand.color.aurora.onAccent.light == "#0B0D12")
+    #expect(Brand.color.sunrise.onAccent.light == "#FFFFFF")
+    #expect(Brand.color.aurora.onAccent.light == "#FFFFFF")
 
     // Explicit per-palette guards (dark)
     #expect(Brand.color.catbird.onAccent.dark == "#FFFFFF")
@@ -258,10 +258,12 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     let black = Brand.color.trueBlack
 
     for (name, palette) in Brand.color.all {
-        // Light mode text accent (>= 4.5:1), onAccent ink (>= 3.0:1 UI/Large),
+        // Light mode text accent (>= 4.5:1), chrome fill (>= 3.0:1), onAccent ink (>= 3.0:1 UI/Large),
         // and High Contrast deepened solid fill (#FFFFFF on accentText >= 4.5:1)
         #expect(contrastRatio(palette.accentText, on: light.canvas) >= 4.5, "\(name) accentText on light.canvas")
         #expect(contrastRatio(palette.accentText, on: light.card) >= 4.5, "\(name) accentText on light.card")
+        #expect(contrastRatio(palette.accentLight, on: light.canvas) >= 3.0, "\(name) accentLight on light.canvas")
+        #expect(contrastRatio(palette.accentLight, on: light.card) >= 3.0, "\(name) accentLight on light.card")
         #expect(contrastRatio(palette.onAccent.light, on: palette.accentLight) >= 3.0, "\(name) onAccent.light")
         #expect(contrastRatio("#FFFFFF", on: palette.accentText) >= 4.5, "\(name) High Contrast #FFFFFF on accentText")
 
@@ -269,12 +271,14 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
         #expect(contrastRatio(palette.accentTextDark, on: dim.background) >= 4.5, "\(name) accentTextDark on dim.background")
         #expect(contrastRatio(palette.accentTextDark, on: dim.surface) >= 4.5, "\(name) accentTextDark on dim.surface")
         #expect(contrastRatio(palette.accentTextDark, on: dim.surfaceContainer) >= 4.5, "\(name) accentTextDark on dim.surfaceContainer")
+        #expect(contrastRatio(palette.accentTextDark, on: dim.surfaceContainerHigh) >= 4.5, "\(name) accentTextDark on dim.surfaceContainerHigh")
         #expect(contrastRatio(palette.onAccent.dark, on: palette.accentDark) >= 3.0, "\(name) onAccent.dark")
 
         // True Black mode text accent (>= 4.5:1)
         #expect(contrastRatio(palette.accentTextDark, on: black.background) >= 4.5, "\(name) accentTextDark on trueBlack.background")
         #expect(contrastRatio(palette.accentTextDark, on: black.surface) >= 4.5, "\(name) accentTextDark on trueBlack.surface")
         #expect(contrastRatio(palette.accentTextDark, on: black.surfaceContainer) >= 4.5, "\(name) accentTextDark on trueBlack.surfaceContainer")
+        #expect(contrastRatio(palette.accentTextDark, on: black.surfaceContainerHigh) >= 4.5, "\(name) accentTextDark on trueBlack.surfaceContainerHigh")
     }
 
     // Neutral text & prominent borders
@@ -282,12 +286,18 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(contrastRatio(light.onSurfaceVariant, on: light.card) >= 4.5)
     #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurfaceVariant, on: dim.surfaceContainer) >= 4.5)
+    #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainerHigh) >= 4.5)
+    #expect(contrastRatio(dim.onSurfaceVariant, on: dim.surfaceContainerHigh) >= 4.5)
     #expect(contrastRatio(black.onSurface, on: black.surfaceContainer) >= 4.5)
     #expect(contrastRatio(black.onSurfaceVariant, on: black.surfaceContainer) >= 4.5)
+    #expect(contrastRatio(black.onSurface, on: black.surfaceContainerHigh) >= 4.5)
+    #expect(contrastRatio(black.onSurfaceVariant, on: black.surfaceContainerHigh) >= 4.5)
 
     #expect(contrastRatio(light.border.prominent, on: light.card) >= 3.0)
     #expect(contrastRatio(dim.border.prominent, on: dim.surfaceContainer) >= 3.0)
+    #expect(contrastRatio(dim.border.prominent, on: dim.surfaceContainerHigh) >= 3.0)
     #expect(contrastRatio(black.border.prominent, on: black.surfaceContainer) >= 3.0)
+    #expect(contrastRatio(black.border.prominent, on: black.surfaceContainerHigh) >= 3.0)
 }
 
 @Test func motionStructuredNumericBindingsPresent() {
