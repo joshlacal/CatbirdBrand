@@ -280,6 +280,9 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
         #expect(
             contrastRatio(palette.accentTextDark, on: black.surfaceContainer) >= 4.5,
             "\(name) accentTextDark on trueBlack.surfaceContainer")
+        #expect(
+            contrastRatio(palette.accentTextDark, on: black.surfaceContainerHigh) >= 4.5,
+            "\(name) accentTextDark on trueBlack.surfaceContainerHigh")
     }
 
     // Neutral text & prominent borders
@@ -287,8 +290,12 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(contrastRatio(light.onSurfaceVariant, on: light.card) >= 4.5)
     #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurfaceVariant, on: dim.surfaceContainer) >= 4.5)
+    #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainerHigh) >= 4.5)
+    #expect(contrastRatio(dim.onSurfaceVariant, on: dim.surfaceContainerHigh) >= 4.5)
     #expect(contrastRatio(black.onSurface, on: black.surfaceContainer) >= 4.5)
     #expect(contrastRatio(black.onSurfaceVariant, on: black.surfaceContainer) >= 4.5)
+    #expect(contrastRatio(black.onSurface, on: black.surfaceContainerHigh) >= 4.5)
+    #expect(contrastRatio(black.onSurfaceVariant, on: black.surfaceContainerHigh) >= 4.5)
 
     #expect(contrastRatio(light.border.prominent, on: light.card) >= 3.0)
     #expect(contrastRatio(dim.border.prominent, on: dim.surfaceContainer) >= 3.0)
