@@ -1,5 +1,4 @@
 // Code generated from Pkl module `catbird.Color`. DO NOT EDIT.
-import PklSwift
 
 public enum catbird_Color {}
 
@@ -10,9 +9,7 @@ extension catbird_Color {
     /// `ThemeManager.swift` sRGB values. Each palette carries light/dark chrome
     /// accents, WCAG AA-normal light/dark text accents, WCAG AA-normal foreground
     /// inks (`onAccent`), and a 135° gradient partner.
-    public struct Module: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color"
-
+    public struct Module: Decodable, Hashable, Sendable {
         /// The canonical Catbird palette. Used as the user-facing default and
         /// as the brand gradient across all platforms.
         public var catbird: Palette
@@ -76,9 +73,7 @@ extension catbird_Color {
         }
     }
 
-    public struct Palette: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#Palette"
-
+    public struct Palette: Decodable, Hashable, Sendable {
         /// Chrome / fill accent for light mode. Selected tab bg, FAB,
         /// button fills, icons.
         public var accentLight: String
@@ -129,9 +124,7 @@ extension catbird_Color {
     /// `#0B0D12` only on bright pastels where white falls below 3.0:1). Under High
     /// Contrast, apps deepen solid accent fills to `accentText` so `#FFFFFF` clears
     /// ≥4.5:1 (AA-normal).
-    public struct OnAccent: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#OnAccent"
-
+    public struct OnAccent: Decodable, Hashable, Sendable {
         /// Foreground ink on `accentLight`.
         public var light: String
 
@@ -144,9 +137,7 @@ extension catbird_Color {
         }
     }
 
-    public struct Semantic: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#Semantic"
-
+    public struct Semantic: Decodable, Hashable, Sendable {
         public var success: String
 
         public var warning: String
@@ -164,9 +155,7 @@ extension catbird_Color {
     }
 
     /// Mode-indexed border tokens across Light, Dim, and True Black.
-    public struct BorderSchemes: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#BorderSchemes"
-
+    public struct BorderSchemes: Decodable, Hashable, Sendable {
         public var light: Border
 
         public var dim: Border
@@ -181,9 +170,7 @@ extension catbird_Color {
     }
 
     /// Hairline and prominent border tokens for one theme mode.
-    public struct Border: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#Border"
-
+    public struct Border: Decodable, Hashable, Sendable {
         /// Decorative hairline / subtle card boundary.
         public var subtle: String
 
@@ -197,9 +184,7 @@ extension catbird_Color {
     }
 
     /// Light-mode surface and foreground tokens.
-    public struct LightScheme: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#LightScheme"
-
+    public struct LightScheme: Decodable, Hashable, Sendable {
         public var canvas: String
 
         public var card: String
@@ -234,9 +219,7 @@ extension catbird_Color {
     }
 
     /// Dark-mode surface tokens.
-    public struct DarkScheme: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Color#DarkScheme"
-
+    public struct DarkScheme: Decodable, Hashable, Sendable {
         public var background: String
 
         public var surface: String
@@ -268,26 +251,5 @@ extension catbird_Color {
             self.onSurfaceVariant = onSurfaceVariant
             self.border = border
         }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it into `catbird_Color.Module`.
-    ///
-    /// - Parameter source: The source of the Pkl module.
-    public static func loadFrom(source: ModuleSource) async throws -> catbird_Color.Module {
-        try await PklSwift.withEvaluator { evaluator in
-            try await loadFrom(evaluator: evaluator, source: source)
-        }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it with the given evaluator into
-    /// `catbird_Color.Module`.
-    ///
-    /// - Parameter evaluator: The evaluator to use for evaluation.
-    /// - Parameter source: The module to evaluate.
-    public static func loadFrom(
-        evaluator: PklSwift.Evaluator,
-        source: PklSwift.ModuleSource
-    ) async throws -> catbird_Color.Module {
-        try await evaluator.evaluateModule(source: source, as: Module.self)
     }
 }

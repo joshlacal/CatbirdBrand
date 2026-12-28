@@ -1,5 +1,4 @@
 // Code generated from Pkl module `catbird.Material`. DO NOT EDIT.
-import PklSwift
 
 public enum catbird_Material {}
 
@@ -9,9 +8,7 @@ extension catbird_Material {
     /// Android binds to M3 tonal elevation.
     /// Web binds to `backdrop-filter` feature-detected.
     /// Linux desktop: opaque fallback (no blur).
-    public struct Module: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Material"
-
+    public struct Module: Decodable, Hashable, Sendable {
         public var subtle: GlassBinding
 
         public var regular: GlassBinding
@@ -25,9 +22,7 @@ extension catbird_Material {
         }
     }
 
-    public struct GlassBinding: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Material#GlassBinding"
-
+    public struct GlassBinding: Decodable, Hashable, Sendable {
         public var iosSwiftUIMaterial: String
 
         public var androidElevationDp: Int
@@ -47,26 +42,5 @@ extension catbird_Material {
             self.androidSurfaceRole = androidSurfaceRole
             self.webBackdropFilter = webBackdropFilter
         }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it into `catbird_Material.Module`.
-    ///
-    /// - Parameter source: The source of the Pkl module.
-    public static func loadFrom(source: ModuleSource) async throws -> catbird_Material.Module {
-        try await PklSwift.withEvaluator { evaluator in
-            try await loadFrom(evaluator: evaluator, source: source)
-        }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it with the given evaluator into
-    /// `catbird_Material.Module`.
-    ///
-    /// - Parameter evaluator: The evaluator to use for evaluation.
-    /// - Parameter source: The module to evaluate.
-    public static func loadFrom(
-        evaluator: PklSwift.Evaluator,
-        source: PklSwift.ModuleSource
-    ) async throws -> catbird_Material.Module {
-        try await evaluator.evaluateModule(source: source, as: Module.self)
     }
 }

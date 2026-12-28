@@ -56,7 +56,8 @@ STAGING_GEN="$STAGING_DIR/Generated"
 STAGING_RES="$STAGING_DIR/tokens.json"
 mkdir -p "$STAGING_GEN"
 
-# 1. Regenerate Swift types into staging using the checksum-pinned generator.
+# 1. Regenerate Swift types into staging using the checksum-pinned generator,
+#    then strip unused PklSwift runtime bindings for a zero-dependency package.
 #    Skip the top-level Catbird.pkl — its fields are untyped module references
 #    that emit AnyHashable?; consumers use the typed submodules directly.
 pkl run "${PKL_SWIFT_URI}::sha256:${PKL_SWIFT_SHA256}#/gen.pkl" \
@@ -68,6 +69,8 @@ pkl run "${PKL_SWIFT_URI}::sha256:${PKL_SWIFT_SHA256}#/gen.pkl" \
   "$TOKENS_DIR/Motion.pkl" \
   "$TOKENS_DIR/Material.pkl" \
   -o "$STAGING_GEN/"
+
+python3 "$PACKAGE_ROOT/Scripts/strip-pkl-swift.py" "$STAGING_GEN"
 
 # 2. Regenerate the JSON snapshot resource into staging.
 pkl eval "$TOKENS_DIR/Catbird.pkl" --format json | jq -S . > "$STAGING_RES"

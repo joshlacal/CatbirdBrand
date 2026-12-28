@@ -52,28 +52,33 @@ jobs:
           done
           echo "Validated $TOKENS_JSON and all 7 generated Swift files."
 
-      - name: Check pkl-swift version and lockfile parity
+      - name: Check pkl-swift generator lockfile parity and zero runtime dependencies
         run: |
           set -euo pipefail
           script_version=$(sed -nE 's|.*pkl\.swift@([0-9]+\.[0-9]+\.[0-9]+).*|\1|p' Scripts/generate.sh | head -n 1)
           project_version=$(sed -nE 's|.*pkl\.swift@([0-9]+\.[0-9]+\.[0-9]+).*|\1|p' Scripts/PklProject | head -n 1)
           lock_version=$(jq -er '.resolvedDependencies["package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0"].uri' Scripts/PklProject.deps.json | sed -nE 's|.*pkl\.swift@([0-9]+\.[0-9]+\.[0-9]+).*|\1|p')
           lock_sha=$(jq -er '.resolvedDependencies["package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0"].checksums.sha256' Scripts/PklProject.deps.json)
-          resolved_version=$(jq -er '.pins[] | select(.identity == "pkl-swift") | .state.version' Package.resolved)
 
-          if [[ -z "$script_version" || -z "$project_version" || -z "$lock_version" || -z "$resolved_version" ]]; then
-            echo "error: failed to extract pkl-swift versions (script=$script_version, project=$project_version, lock=$lock_version, resolved=$resolved_version)" >&2
+          if [[ -z "$script_version" || -z "$project_version" || -z "$lock_version" ]]; then
+            echo "error: failed to extract pkl-swift versions (script=$script_version, project=$project_version, lock=$lock_version)" >&2
             exit 1
           fi
           if [[ ! "$lock_sha" =~ ^[0-9a-f]{64}$ ]]; then
             echo "error: invalid pkl.swift sha256 in Scripts/PklProject.deps.json: $lock_sha" >&2
             exit 1
           fi
-          if [[ "$script_version" != "$resolved_version" || "$project_version" != "$resolved_version" || "$lock_version" != "$resolved_version" ]]; then
-            echo "error: pkl-swift version mismatch (script=$script_version, project=$project_version, lock=$lock_version, resolved=$resolved_version)" >&2
+          if [[ "$script_version" != "$project_version" || "$script_version" != "$lock_version" ]]; then
+            echo "error: pkl-swift generator version mismatch (script=$script_version, project=$project_version, lock=$lock_version)" >&2
             exit 1
           fi
-          echo "pkl-swift version parity verified: $script_version (sha256=${lock_sha:0:12}...)"
+
+          jq -e '.pins | length == 0' Package.resolved > /dev/null
+          if grep -rnE "import PklSwift|PklRegisteredType|registeredIdentifier|loadFrom|ModuleSource|PklCodingKey" Sources/ Tests/; then
+            echo "error: unexpected PklSwift runtime references found in Sources/ or Tests/" >&2
+            exit 1
+          fi
+          echo "pkl-swift generator parity and zero runtime dependencies verified: $script_version (sha256=${lock_sha:0:12}...)"
 
       - name: Check regeneration drift when token source directory is available
         env:

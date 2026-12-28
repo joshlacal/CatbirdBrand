@@ -68,9 +68,9 @@ swift test
 
 When editing shared Pkl modules in the full Catbird workspace, run `./docs/brand/scripts/gen-all.sh` from the workspace root (`../docs/brand/scripts/gen-all.sh` from this package) so Swift, Kotlin, Rust, and web token outputs stay synchronized. Review the generated diff and run `swift test` to check the token values, reading widths, and color contrast thresholds. The repository’s GitHub Actions workflow builds the DocC reference with `Scripts/build-docs-site.sh`.
 
-## Dependency
+## Dependencies
 
-This package depends on [apple/pkl-swift](https://github.com/apple/pkl-swift) for the generated types' `PklCodingKey` decoding. The PklSwift runtime is only used for JSON decoding in this package — no live Pkl evaluation is performed at runtime.
+`CatbirdBrand` has zero runtime dependencies — all generated token types are plain `Decodable`, `Hashable`, and `Sendable` Swift structs decoded with `Foundation`. The Pkl CLI (with Apple's `pkl-swift` generator) is only required when regenerating tokens via `Scripts/generate.sh`, which automatically strips `PklSwift` runtime bindings from the generated Swift files.
 
 ## Formatting and git hooks
 
