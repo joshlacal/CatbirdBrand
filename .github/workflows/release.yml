@@ -26,8 +26,6 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 45
     needs: [validate-tag]
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
@@ -36,7 +34,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          test -d "$DEVELOPER_DIR"
           xcodebuild -version
           xcrun swift --version
       - name: Describe, test, and build package
