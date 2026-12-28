@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Breaking:** Remove `apple/pkl-swift` from runtime package dependencies and strip `PklSwift` bindings (`PklRegisteredType` conformances, `registeredIdentifier` properties, and `loadFrom(source:)` / `loadFrom(evaluator:source:)` methods) from generated `catbird_*` types so `CatbirdBrand` has zero runtime dependencies. Existing clients that called `loadFrom(...)` can migrate to `Brand.*` or decode JSON snapshots directly with `Foundation.JSONDecoder` (see `README.md` for migration examples).
 - Dual-license the package under MIT OR Apache-2.0.
 - Document token regeneration, workspace `gen-all` synchronization, installation, and `Brand.control` in DocC.
 - Add Swift Package Index configuration (`.spi.yml`) and automated GitHub Release publishing.

@@ -80,6 +80,11 @@ jobs:
           fi
           echo "pkl-swift generator parity and zero runtime dependencies verified: $script_version (sha256=${lock_sha:0:12}...)"
 
+      - name: Run standalone generation and post-processor parity tests
+        run: |
+          set -euo pipefail
+          python3 Scripts/test-strip-pkl-swift.py
+
       - name: Check regeneration drift when token source directory is available
         env:
           CATBIRD_BRAND_TOKENS_DIR: ${{ vars.CATBIRD_BRAND_TOKENS_DIR }}
