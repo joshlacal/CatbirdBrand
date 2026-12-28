@@ -14,7 +14,7 @@ xcodebuild docbuild \
   -scheme "$SCHEME" \
   -destination "$DESTINATION" \
   -derivedDataPath .build/docs \
-  -skipPackagePluginValidation \
+  -clonedSourcePackagesDirPath .build/source-packages \
   -quiet
 
 archive=$(find .build/docs -type d -name "$MODULE.doccarchive" | head -n 1)

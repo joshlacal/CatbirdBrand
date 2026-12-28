@@ -1,0 +1,7 @@
+amends "pkl:Project"
+
+dependencies {
+  ["pkl.swift"] {
+    uri = "package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0.8.2"
+  }
+}

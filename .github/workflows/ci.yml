@@ -1,0 +1,188 @@
+name: CI
+
+# Validates token JSON + generated file parity, enforces swift-format on handwritten Swift,
+# runs Debug and Release unit tests with strict concurrency and warnings-as-errors,
+# and verifies Release builds against every declared Apple simulator SDK.
+
+'on':
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  validate-codegen:
+    name: Validate tokens and codegen parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Validate tokens.json structure and generated files
+        run: |
+          set -euo pipefail
+          TOKENS_JSON="Sources/CatbirdBrand/Resources/tokens.json"
+          test -s "$TOKENS_JSON"
+          jq -e '
+            type == "object"
+            and (.version | type == "string" and length > 0)
+            and (.color | type == "object")
+            and (.space | type == "object")
+            and (.radius | type == "object")
+            and (.control | type == "object")
+            and (.type | type == "object")
+            and (.motion | type == "object")
+            and (.material | type == "object")
+          ' "$TOKENS_JSON" > /dev/null
+
+          for module in Color Space Radius Control Type Motion Material; do
+            test -s "Sources/CatbirdBrand/Generated/catbird_${module}.pkl.swift"
+          done
+          echo "Validated $TOKENS_JSON and all 7 generated Swift files."
+
+      - name: Check pkl-swift version and lockfile parity
+        run: |
+          set -euo pipefail
+          script_version=$(sed -nE 's|.*pkl\.swift@([0-9]+\.[0-9]+\.[0-9]+).*|\1|p' Scripts/generate.sh | head -n 1)
+          project_version=$(sed -nE 's|.*pkl\.swift@([0-9]+\.[0-9]+\.[0-9]+).*|\1|p' Scripts/PklProject | head -n 1)
+          lock_version=$(jq -er '.resolvedDependencies["package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0"].uri' Scripts/PklProject.deps.json | sed -nE 's|.*pkl\.swift@([0-9]+\.[0-9]+\.[0-9]+).*|\1|p')
+          lock_sha=$(jq -er '.resolvedDependencies["package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0"].checksums.sha256' Scripts/PklProject.deps.json)
+          resolved_version=$(jq -er '.pins[] | select(.identity == "pkl-swift") | .state.version' Package.resolved)
+
+          if [[ -z "$script_version" || -z "$project_version" || -z "$lock_version" || -z "$resolved_version" ]]; then
+            echo "error: failed to extract pkl-swift versions (script=$script_version, project=$project_version, lock=$lock_version, resolved=$resolved_version)" >&2
+            exit 1
+          fi
+          if [[ ! "$lock_sha" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "error: invalid pkl.swift sha256 in Scripts/PklProject.deps.json: $lock_sha" >&2
+            exit 1
+          fi
+          if [[ "$script_version" != "$resolved_version" || "$project_version" != "$resolved_version" || "$lock_version" != "$resolved_version" ]]; then
+            echo "error: pkl-swift version mismatch (script=$script_version, project=$project_version, lock=$lock_version, resolved=$resolved_version)" >&2
+            exit 1
+          fi
+          echo "pkl-swift version parity verified: $script_version (sha256=${lock_sha:0:12}...)"
+
+      - name: Check regeneration drift when token source directory is available
+        env:
+          CATBIRD_BRAND_TOKENS_DIR: ${{ vars.CATBIRD_BRAND_TOKENS_DIR }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${CATBIRD_BRAND_TOKENS_DIR:-}" || ! -d "$CATBIRD_BRAND_TOKENS_DIR" ]]; then
+            echo "CATBIRD_BRAND_TOKENS_DIR is not available on this runner; skipping full Pkl regeneration."
+            exit 0
+          fi
+
+          bash Scripts/generate.sh
+          git diff --exit-code -- Sources/CatbirdBrand/Generated Sources/CatbirdBrand/Resources/tokens.json
+          untracked=$(git status --porcelain -- Sources/CatbirdBrand/Generated Sources/CatbirdBrand/Resources/tokens.json)
+          if [[ -n "$untracked" ]]; then
+            echo "error: uncommitted generated file changes detected:" >&2
+            echo "$untracked" >&2
+            exit 1
+          fi
+
+  format-lint:
+    name: Format & lint
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Lint Swift formatting and style
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/CatbirdBrand/Generated/*' -print0)
+          test "${#files[@]}" -gt 0
+          xcrun swift format lint --strict --configuration .swift-format "${files[@]}"
+
+  build-and-test:
+    name: Test and build SDKs
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Verify toolchain
+        run: |
+          set -euo pipefail
+          test -d "$DEVELOPER_DIR"
+          xcodebuild -version
+          xcrun swift --version
+
+      - name: Test Debug and Release on macOS
+        run: |
+          set -euo pipefail
+          xcrun swift test \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+          xcrun swift test -c release \
+            -Xswiftc -strict-concurrency=complete \
+            -Xswiftc -warnings-as-errors
+
+      - name: Build simulator SDKs in Release
+        run: |
+          set -euo pipefail
+          canonical_developer_dir="$(cd "$DEVELOPER_DIR" && pwd -P)"
+          scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/catbirdbrand-platform-sdks.XXXXXX")"
+          trap 'rm -rf "$scratch"' EXIT
+
+          platforms=(
+            "iphonesimulator arm64-apple-ios17.0-simulator"
+            "watchsimulator arm64-apple-watchos10.0-simulator"
+            "appletvsimulator arm64-apple-tvos17.0-simulator"
+            "xrsimulator arm64-apple-xros1.0-simulator"
+          )
+
+          for entry in "${platforms[@]}"; do
+            sdk_name=${entry%% *}
+            triple=${entry##* }
+            sdk_path="$(xcrun --sdk "$sdk_name" --show-sdk-path)"
+            canonical_sdk_path="$(cd "$sdk_path" && pwd -P)"
+            case "$canonical_sdk_path" in
+              "$canonical_developer_dir"/*) ;;
+              *)
+                echo "$sdk_name SDK is outside DEVELOPER_DIR: $sdk_path" >&2
+                exit 1
+                ;;
+            esac
+            sdk_version="$(xcrun --sdk "$sdk_name" --show-sdk-version)"
+            echo "Building Release for $triple against $sdk_name $sdk_version"
+            xcrun swift build \
+              --configuration release \
+              --triple "$triple" \
+              --sdk "$sdk_path" \
+              --scratch-path "$scratch/$sdk_name" \
+              -Xswiftc -strict-concurrency=complete \
+              -Xswiftc -warnings-as-errors
+          done
