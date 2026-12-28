@@ -98,8 +98,6 @@ jobs:
     name: Format & lint
     runs-on: macos-15
     timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     defaults:
       run:
         shell: bash
@@ -111,7 +109,6 @@ jobs:
       - name: Lint Swift formatting and style
         run: |
           set -euo pipefail
-          test -d "$DEVELOPER_DIR"
           files=()
           while IFS= read -r -d '' file; do
             files+=("$file")
@@ -123,8 +120,6 @@ jobs:
     name: Test and build SDKs
     runs-on: macos-15
     timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
     defaults:
       run:
         shell: bash
@@ -136,7 +131,9 @@ jobs:
       - name: Verify toolchain
         run: |
           set -euo pipefail
-          test -d "$DEVELOPER_DIR"
+          developer_dir="$(xcode-select -p)"
+          test -d "$developer_dir"
+          echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun swift --version
 

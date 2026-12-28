@@ -1,8 +1,8 @@
 name: Publish DocC site
 
 # Builds the DocC site for CatbirdBrand and serves it with GitHub Pages at
-# https://joshlacal.github.io/CatbirdBrand/. Pull requests build the site but never
-# deploy; only pushes or manual runs on `main` deploy.
+# https://joshlacal.github.io/CatbirdBrand/. Pull requests and non-main runs
+# build and verify the site without deploying; only non-PR runs on `main` deploy.
 #
 # Needs Settings > Pages > Build and deployment > Source set to "GitHub Actions".
 
@@ -20,61 +20,13 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-site:
-    name: Build DocC site
-    runs-on: macos-15
-    timeout-minutes: 45
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-      - name: Show toolchain
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -d "$DEVELOPER_DIR"
-          xcodebuild -version
-          xcode_version=$(xcodebuild -version | awk '/^Xcode / {v=$2} /^Build version / {b=$3} END {print (b != "" ? v "-" b : v)}')
-          test -n "$xcode_version"
-          echo "XCODE_VERSION=$xcode_version" >> "$GITHUB_ENV"
-          xcrun swift --version
-      - name: Cache SwiftPM source packages
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
-        with:
-          path: .build/source-packages
-          key: ${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ github.job }}-source-packages-${{ hashFiles('Package.resolved', 'Package.swift') }}
-          restore-keys: |
-            ${{ runner.os }}-xcode-${{ env.XCODE_VERSION }}-${{ github.job }}-source-packages-
-      - name: Build the DocC site
-        shell: bash
-        run: Scripts/build-docs-site.sh
-      - name: Package the site for GitHub Pages
-        shell: bash
-        run: |
-          set -euo pipefail
-          # GitHub Pages takes one tar file in an artifact named github-pages.
-          COPYFILE_DISABLE=1 tar -cf "$RUNNER_TEMP/artifact.tar" -C _site .
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: github-pages
-          path: ${{ runner.temp }}/artifact.tar
-          retention-days: 1
-          if-no-files-found: error
-
-  deploy:
-    name: Deploy to GitHub Pages
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build-site
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+  docs-pages:
+    uses: joshlacal/AdaptiveGlyphKit/.github/workflows/reusable-docc-pages.yml@0ff808cd7d8a0947e4d8f440c11c372761293e38
     permissions:
+      contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
+    with:
+      module_name: CatbirdBrand
+      hosting_base_path: CatbirdBrand
+      runner_label: macos-15
