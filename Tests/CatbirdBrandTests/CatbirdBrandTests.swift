@@ -1,7 +1,6 @@
+import CatbirdBrand
 import Foundation
 import Testing
-
-@testable import CatbirdBrand
 
 // MARK: - WCAG 2.1 sRGB Contrast Helper
 
