@@ -1,7 +1,6 @@
+import CatbirdBrand
 import Foundation
 import Testing
-
-@testable import CatbirdBrand
 
 // MARK: - WCAG 2.1 sRGB Contrast Helper
 
@@ -401,4 +400,102 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(trueBlackScheme.border.prominent == "#636366")
 
     #expect(ThemeMode.allCases == [.light, .dim, .trueBlack])
+}
+
+// MARK: - Snapshot Decoding Tests
+
+@Test func snapshotDecodesValidTokensJSONAndIgnoresExtraKeys() throws {
+    let decoded = try Brand.decodeSnapshot(from: Brand.tokensData)
+    #expect(decoded.color == Brand.color)
+    #expect(decoded.space == Brand.space)
+    #expect(decoded.radius == Brand.radius)
+    #expect(decoded.control == Brand.control)
+    #expect(decoded.type == Brand.type)
+    #expect(decoded.motion == Brand.motion)
+    #expect(decoded.material == Brand.material)
+    #expect(decoded.version == Brand.version)
+
+    var root = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+    root["extraMetadata"] = ["source": "test"]
+    let augmentedData = try JSONSerialization.data(withJSONObject: root)
+
+    let augmented = try Brand.decodeSnapshot(from: augmentedData)
+    #expect(augmented.version == Brand.version)
+    #expect(augmented.color == Brand.color)
+}
+
+@Test func snapshotFallsBackToUnknownVersionWhenAbsentNullOrWrongType() throws {
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+
+    var absentVersion = baseRoot
+    absentVersion.removeValue(forKey: "version")
+    let absentData = try JSONSerialization.data(withJSONObject: absentVersion)
+    let absentSnapshot = try Brand.decodeSnapshot(from: absentData)
+    #expect(absentSnapshot.version == "unknown")
+    #expect(absentSnapshot.color == Brand.color)
+    #expect(absentSnapshot.space == Brand.space)
+    #expect(absentSnapshot.radius == Brand.radius)
+    #expect(absentSnapshot.control == Brand.control)
+    #expect(absentSnapshot.type == Brand.type)
+    #expect(absentSnapshot.motion == Brand.motion)
+    #expect(absentSnapshot.material == Brand.material)
+
+    let invalidVersions: [Any] = [
+        NSNull(),
+        123,
+        true,
+        ["0.2.2"],
+        ["value": "0.2.2"],
+    ]
+    for invalidValue in invalidVersions {
+        var root = baseRoot
+        root["version"] = invalidValue
+        let data = try JSONSerialization.data(withJSONObject: root)
+        let decoded = try Brand.decodeSnapshot(from: data)
+        #expect(decoded.version == "unknown")
+        #expect(decoded.color == Brand.color)
+        #expect(decoded.space == Brand.space)
+        #expect(decoded.radius == Brand.radius)
+        #expect(decoded.control == Brand.control)
+        #expect(decoded.type == Brand.type)
+        #expect(decoded.motion == Brand.motion)
+        #expect(decoded.material == Brand.material)
+    }
+}
+
+@Test func snapshotRejectsMalformedAndIncompleteJSON() throws {
+    #expect(throws: DecodingError.self) {
+        _ = try Brand.decodeSnapshot(from: Data("{not valid json".utf8))
+    }
+
+    #expect(throws: DecodingError.self) {
+        _ = try Brand.decodeSnapshot(from: Data("{}".utf8))
+    }
+
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+
+    let requiredModuleKeys = [
+        "color", "space", "radius", "control", "type", "motion", "material",
+    ]
+    for key in requiredModuleKeys {
+        var incomplete = baseRoot
+        incomplete.removeValue(forKey: key)
+        let incompleteData = try JSONSerialization.data(withJSONObject: incomplete)
+        #expect(throws: DecodingError.self) {
+            _ = try Brand.decodeSnapshot(from: incompleteData)
+        }
+
+        var malformedModule = baseRoot
+        malformedModule[key] = "not-a-module"
+        let malformedData = try JSONSerialization.data(withJSONObject: malformedModule)
+        #expect(throws: DecodingError.self) {
+            _ = try Brand.decodeSnapshot(from: malformedData)
+        }
+    }
 }

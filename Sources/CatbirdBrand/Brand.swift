@@ -20,31 +20,60 @@ public enum Brand {
         }
     }()
 
-    public static let color: catbird_Color.Module = decodeSlice(key: "color")
-    public static let space: catbird_Space.Module = decodeSlice(key: "space")
-    public static let radius: catbird_Radius.Module = decodeSlice(key: "radius")
-    public static let control: catbird_Control.Module = decodeSlice(key: "control")
-    public static let type: catbird_Type.Module = decodeSlice(key: "type")
-    public static let motion: catbird_Motion.Module = decodeSlice(key: "motion")
-    public static let material: catbird_Material.Module = decodeSlice(key: "material")
+    /// Decoded snapshot of all Catbird brand token modules and schema version.
+    public struct Snapshot: Decodable, Sendable, Equatable {
+        public let color: catbird_Color.Module
+        public let space: catbird_Space.Module
+        public let radius: catbird_Radius.Module
+        public let control: catbird_Control.Module
+        public let type: catbird_Type.Module
+        public let motion: catbird_Motion.Module
+        public let material: catbird_Material.Module
+        public let version: String
 
-    public static let version: String = {
-        struct Env: Decodable { let version: String }
-        return (try? JSONDecoder().decode(Env.self, from: tokensData))?.version ?? "unknown"
-    }()
-
-    private static func decodeSlice<T: Decodable>(key: String) -> T {
-        guard
-            let root = try? JSONSerialization.jsonObject(with: tokensData) as? [String: Any],
-            let slice = root[key]
-        else {
-            fatalError("CatbirdBrand: tokens.json missing top-level key \(key)")
+        private enum CodingKeys: String, CodingKey {
+            case color
+            case space
+            case radius
+            case control
+            case type
+            case motion
+            case material
+            case version
         }
-        do {
-            let sliceData = try JSONSerialization.data(withJSONObject: slice)
-            return try JSONDecoder().decode(T.self, from: sliceData)
-        } catch {
-            fatalError("CatbirdBrand: failed to decode \(key) into \(T.self) — \(error)")
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            color = try container.decode(catbird_Color.Module.self, forKey: .color)
+            space = try container.decode(catbird_Space.Module.self, forKey: .space)
+            radius = try container.decode(catbird_Radius.Module.self, forKey: .radius)
+            control = try container.decode(catbird_Control.Module.self, forKey: .control)
+            type = try container.decode(catbird_Type.Module.self, forKey: .type)
+            motion = try container.decode(catbird_Motion.Module.self, forKey: .motion)
+            material = try container.decode(catbird_Material.Module.self, forKey: .material)
+            version = (try? container.decode(String.self, forKey: .version)) ?? "unknown"
         }
     }
+
+    /// Decodes a `tokens.json` payload into a ``Snapshot`` in a single pass.
+    public static func decodeSnapshot(from data: Data) throws -> Snapshot {
+        try JSONDecoder().decode(Snapshot.self, from: data)
+    }
+
+    private static let snapshot: Snapshot = {
+        do {
+            return try decodeSnapshot(from: tokensData)
+        } catch {
+            fatalError("CatbirdBrand: failed to decode tokens.json — \(error)")
+        }
+    }()
+
+    public static let color: catbird_Color.Module = snapshot.color
+    public static let space: catbird_Space.Module = snapshot.space
+    public static let radius: catbird_Radius.Module = snapshot.radius
+    public static let control: catbird_Control.Module = snapshot.control
+    public static let type: catbird_Type.Module = snapshot.type
+    public static let motion: catbird_Motion.Module = snapshot.motion
+    public static let material: catbird_Material.Module = snapshot.material
+    public static let version: String = snapshot.version
 }
