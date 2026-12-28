@@ -30,3 +30,4 @@ jobs:
       module_name: CatbirdBrand
       hosting_base_path: CatbirdBrand
       runner_label: macos-15
+      xcode_version: '26'
