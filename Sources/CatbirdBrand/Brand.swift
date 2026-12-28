@@ -20,18 +20,43 @@ public enum Brand {
         }
     }()
 
-    struct Snapshot: Decodable, Sendable {
-        let color: catbird_Color.Module
-        let space: catbird_Space.Module
-        let radius: catbird_Radius.Module
-        let control: catbird_Control.Module
-        let type: catbird_Type.Module
-        let motion: catbird_Motion.Module
-        let material: catbird_Material.Module
-        let version: String
+    /// Decoded snapshot of all Catbird brand token modules and schema version.
+    public struct Snapshot: Decodable, Sendable, Equatable {
+        public let color: catbird_Color.Module
+        public let space: catbird_Space.Module
+        public let radius: catbird_Radius.Module
+        public let control: catbird_Control.Module
+        public let type: catbird_Type.Module
+        public let motion: catbird_Motion.Module
+        public let material: catbird_Material.Module
+        public let version: String
+
+        private enum CodingKeys: String, CodingKey {
+            case color
+            case space
+            case radius
+            case control
+            case type
+            case motion
+            case material
+            case version
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            color = try container.decode(catbird_Color.Module.self, forKey: .color)
+            space = try container.decode(catbird_Space.Module.self, forKey: .space)
+            radius = try container.decode(catbird_Radius.Module.self, forKey: .radius)
+            control = try container.decode(catbird_Control.Module.self, forKey: .control)
+            type = try container.decode(catbird_Type.Module.self, forKey: .type)
+            motion = try container.decode(catbird_Motion.Module.self, forKey: .motion)
+            material = try container.decode(catbird_Material.Module.self, forKey: .material)
+            version = (try? container.decode(String.self, forKey: .version)) ?? "unknown"
+        }
     }
 
-    static func decodeSnapshot(from data: Data) throws -> Snapshot {
+    /// Decodes a `tokens.json` payload into a ``Snapshot`` in a single pass.
+    public static func decodeSnapshot(from data: Data) throws -> Snapshot {
         try JSONDecoder().decode(Snapshot.self, from: data)
     }
 
