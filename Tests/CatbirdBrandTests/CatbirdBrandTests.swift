@@ -33,6 +33,30 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(Brand.version == "0.2.2")
 }
 
+@Test func singlePassSnapshotDecodesAllModulesAndVersionFromTokensData() throws {
+    struct SinglePassSnapshot: Decodable {
+        let color: catbird_Color.Module
+        let space: catbird_Space.Module
+        let radius: catbird_Radius.Module
+        let control: catbird_Control.Module
+        let type: catbird_Type.Module
+        let motion: catbird_Motion.Module
+        let material: catbird_Material.Module
+        let version: String?
+    }
+
+    let decoded = try JSONDecoder().decode(SinglePassSnapshot.self, from: Brand.tokensData)
+
+    #expect(Brand.color == decoded.color)
+    #expect(Brand.space == decoded.space)
+    #expect(Brand.radius == decoded.radius)
+    #expect(Brand.control == decoded.control)
+    #expect(Brand.type == decoded.type)
+    #expect(Brand.motion == decoded.motion)
+    #expect(Brand.material == decoded.material)
+    #expect(Brand.version == (decoded.version ?? "unknown"))
+}
+
 @Test func catbirdAccentMatchesSpec() {
     #expect(Brand.color.catbird.accentLight == "#5192FF")
     #expect(Brand.color.catbird.accentDark == "#5192FF")
