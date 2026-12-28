@@ -395,3 +395,60 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 
     #expect(ThemeMode.allCases == [.light, .dim, .trueBlack])
 }
+
+// MARK: - Snapshot Decoding Tests
+
+@Test func snapshotDecodesValidTokensJSONAndIgnoresExtraKeys() throws {
+    let decoded = try Brand.decodeSnapshot(from: Brand.tokensData)
+    #expect(decoded.color == Brand.color)
+    #expect(decoded.space == Brand.space)
+    #expect(decoded.radius == Brand.radius)
+    #expect(decoded.control == Brand.control)
+    #expect(decoded.type == Brand.type)
+    #expect(decoded.motion == Brand.motion)
+    #expect(decoded.material == Brand.material)
+    #expect(decoded.version == Brand.version)
+
+    var root = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+    root["extraMetadata"] = ["source": "test"]
+    let augmentedData = try JSONSerialization.data(withJSONObject: root)
+
+    let augmented = try Brand.decodeSnapshot(from: augmentedData)
+    #expect(augmented.version == Brand.version)
+    #expect(augmented.color == Brand.color)
+}
+
+@Test func snapshotRejectsMalformedAndIncompleteJSON() throws {
+    #expect(throws: DecodingError.self) {
+        _ = try Brand.decodeSnapshot(from: Data("{not valid json".utf8))
+    }
+
+    #expect(throws: DecodingError.self) {
+        _ = try Brand.decodeSnapshot(from: Data("{}".utf8))
+    }
+
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+
+    let requiredKeys = [
+        "color", "space", "radius", "control", "type", "motion", "material", "version",
+    ]
+    for key in requiredKeys {
+        var incomplete = baseRoot
+        incomplete.removeValue(forKey: key)
+        let incompleteData = try JSONSerialization.data(withJSONObject: incomplete)
+        #expect(throws: DecodingError.self) {
+            _ = try Brand.decodeSnapshot(from: incompleteData)
+        }
+    }
+
+    var wrongVersionType = baseRoot
+    wrongVersionType["version"] = 123
+    let wrongVersionData = try JSONSerialization.data(withJSONObject: wrongVersionType)
+    #expect(throws: DecodingError.self) {
+        _ = try Brand.decodeSnapshot(from: wrongVersionData)
+    }
+}

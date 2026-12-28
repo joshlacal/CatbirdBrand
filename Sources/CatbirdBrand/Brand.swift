@@ -20,31 +20,35 @@ public enum Brand {
         }
     }()
 
-    public static let color: catbird_Color.Module = decodeSlice(key: "color")
-    public static let space: catbird_Space.Module = decodeSlice(key: "space")
-    public static let radius: catbird_Radius.Module = decodeSlice(key: "radius")
-    public static let control: catbird_Control.Module = decodeSlice(key: "control")
-    public static let type: catbird_Type.Module = decodeSlice(key: "type")
-    public static let motion: catbird_Motion.Module = decodeSlice(key: "motion")
-    public static let material: catbird_Material.Module = decodeSlice(key: "material")
+    struct Snapshot: Decodable, Sendable {
+        let color: catbird_Color.Module
+        let space: catbird_Space.Module
+        let radius: catbird_Radius.Module
+        let control: catbird_Control.Module
+        let type: catbird_Type.Module
+        let motion: catbird_Motion.Module
+        let material: catbird_Material.Module
+        let version: String
+    }
 
-    public static let version: String = {
-        struct Env: Decodable { let version: String }
-        return (try? JSONDecoder().decode(Env.self, from: tokensData))?.version ?? "unknown"
+    static func decodeSnapshot(from data: Data) throws -> Snapshot {
+        try JSONDecoder().decode(Snapshot.self, from: data)
+    }
+
+    private static let snapshot: Snapshot = {
+        do {
+            return try decodeSnapshot(from: tokensData)
+        } catch {
+            fatalError("CatbirdBrand: failed to decode tokens.json — \(error)")
+        }
     }()
 
-    private static func decodeSlice<T: Decodable>(key: String) -> T {
-        guard
-            let root = try? JSONSerialization.jsonObject(with: tokensData) as? [String: Any],
-            let slice = root[key]
-        else {
-            fatalError("CatbirdBrand: tokens.json missing top-level key \(key)")
-        }
-        do {
-            let sliceData = try JSONSerialization.data(withJSONObject: slice)
-            return try JSONDecoder().decode(T.self, from: sliceData)
-        } catch {
-            fatalError("CatbirdBrand: failed to decode \(key) into \(T.self) — \(error)")
-        }
-    }
+    public static let color: catbird_Color.Module = snapshot.color
+    public static let space: catbird_Space.Module = snapshot.space
+    public static let radius: catbird_Radius.Module = snapshot.radius
+    public static let control: catbird_Control.Module = snapshot.control
+    public static let type: catbird_Type.Module = snapshot.type
+    public static let motion: catbird_Motion.Module = snapshot.motion
+    public static let material: catbird_Material.Module = snapshot.material
+    public static let version: String = snapshot.version
 }
