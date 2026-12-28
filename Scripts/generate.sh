@@ -19,18 +19,47 @@ TOKENS_DIR="${CATBIRD_BRAND_TOKENS_DIR:-$WORKSPACE_ROOT/docs/brand/tokens}"
 
 GEN_OUT="$PACKAGE_ROOT/Sources/CatbirdBrand/Generated"
 RES_OUT="$PACKAGE_ROOT/Sources/CatbirdBrand/Resources/tokens.json"
+LOCKFILE="$PACKAGE_ROOT/Scripts/PklProject.deps.json"
+PKL_SWIFT_URI="package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0.8.2"
 
 if [[ ! -d "$TOKENS_DIR" ]]; then
   echo "Error: $TOKENS_DIR not found" >&2
   exit 1
 fi
 
-# 1. Regenerate Swift types. Skip the top-level Catbird.pkl — its fields
-#    are untyped module references that emit AnyHashable?; consumers use
-#    the typed submodules directly.
-rm -rf "$GEN_OUT"
-mkdir -p "$GEN_OUT"
-pkl run package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0.8.2#/gen.pkl \
+if [[ ! -f "$LOCKFILE" ]]; then
+  echo "Error: $LOCKFILE not found" >&2
+  exit 1
+fi
+
+PKL_SWIFT_SHA256="$(jq -er '.resolvedDependencies["package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0"].checksums.sha256' "$LOCKFILE")"
+if [[ ! "$PKL_SWIFT_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+  echo "Error: invalid pkl.swift sha256 checksum in $LOCKFILE" >&2
+  exit 1
+fi
+
+STAGING_DIR="$(mktemp -d "${TMPDIR:-/tmp}/catbird-brand-generate.XXXXXX")"
+GEN_TMP=""
+RES_TMP=""
+cleanup() {
+  rm -rf "$STAGING_DIR"
+  if [[ -n "$GEN_TMP" && -e "$GEN_TMP" ]]; then
+    rm -rf "$GEN_TMP"
+  fi
+  if [[ -n "$RES_TMP" && -e "$RES_TMP" ]]; then
+    rm -f "$RES_TMP"
+  fi
+}
+trap cleanup EXIT
+
+STAGING_GEN="$STAGING_DIR/Generated"
+STAGING_RES="$STAGING_DIR/tokens.json"
+mkdir -p "$STAGING_GEN"
+
+# 1. Regenerate Swift types into staging using the checksum-pinned generator.
+#    Skip the top-level Catbird.pkl — its fields are untyped module references
+#    that emit AnyHashable?; consumers use the typed submodules directly.
+pkl run "${PKL_SWIFT_URI}::sha256:${PKL_SWIFT_SHA256}#/gen.pkl" \
   "$TOKENS_DIR/Color.pkl" \
   "$TOKENS_DIR/Space.pkl" \
   "$TOKENS_DIR/Radius.pkl" \
@@ -38,11 +67,36 @@ pkl run package://pkg.pkl-lang.org/pkl-swift/pkl.swift@0.8.2#/gen.pkl \
   "$TOKENS_DIR/Type.pkl" \
   "$TOKENS_DIR/Motion.pkl" \
   "$TOKENS_DIR/Material.pkl" \
-  -o "$GEN_OUT/"
+  -o "$STAGING_GEN/"
 
-# 2. Regenerate the JSON snapshot resource.
-mkdir -p "$(dirname "$RES_OUT")"
-pkl eval "$TOKENS_DIR/Catbird.pkl" --format json | jq -S . > "$RES_OUT"
+# 2. Regenerate the JSON snapshot resource into staging.
+pkl eval "$TOKENS_DIR/Catbird.pkl" --format json | jq -S . > "$STAGING_RES"
+
+if ! compgen -G "$STAGING_GEN/*.swift" > /dev/null; then
+  echo "Error: no Swift files generated in $STAGING_GEN" >&2
+  exit 1
+fi
+
+if [[ ! -s "$STAGING_RES" ]]; then
+  echo "Error: generated $STAGING_RES is empty" >&2
+  exit 1
+fi
+
+# 3. Swap staged outputs into place only after all commands succeed.
+mkdir -p "$(dirname "$GEN_OUT")" "$(dirname "$RES_OUT")"
+
+GEN_TMP="$(mktemp -d "$(dirname "$GEN_OUT")/.Generated.XXXXXX")"
+cp -R "$STAGING_GEN/." "$GEN_TMP/"
+
+RES_TMP="$(mktemp "$(dirname "$RES_OUT")/.tokens.json.XXXXXX")"
+cp "$STAGING_RES" "$RES_TMP"
+
+rm -rf "$GEN_OUT"
+mv "$GEN_TMP" "$GEN_OUT"
+GEN_TMP=""
+
+mv "$RES_TMP" "$RES_OUT"
+RES_TMP=""
 
 echo "Regenerated:"
 ls "$GEN_OUT"

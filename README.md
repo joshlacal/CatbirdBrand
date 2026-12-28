@@ -21,20 +21,40 @@ dependencies: [
 - `Sources/CatbirdBrand/Generated/` — Swift types emitted by `pkl run @pkl.swift/gen.pkl` against the Pkl modules at `../docs/brand/tokens/`. Do not hand-edit.
 - `Sources/CatbirdBrand/Resources/tokens.json` — `pkl eval` output of `Catbird.pkl`. Bundled as a Swift Package resource.
 - `Sources/CatbirdBrand/Brand.swift` — thin public API: `Brand.color`, `Brand.type`, `Brand.space`, `Brand.radius`, `Brand.control`, `Brand.motion`, `Brand.material`. Values are lazily decoded from the bundled JSON at first access.
+- `Sources/CatbirdBrand/SurfaceScheme.swift` — Foundation-only `SurfaceScheme` protocol and `ThemeMode` lookup (`Brand.color.scheme(for:)`) unifying `LightScheme` and `DarkScheme`.
+- `Sources/CatbirdBrand/MeasureResolution.swift` — Foundation-only 4pt-rounded reading column width resolver (`MeasureSpec.resolvedWidthPt(bodyPt:lineSpacingMultiplier:)` and `Measure.resolvedWidthPt(for:bodyPt:lineSpacingMultiplier:)`).
+- `Sources/CatbirdBrandUI/` — optional `CatbirdBrandUI` library product providing typed `SwiftUI.Color`, `CGColor`, `SwiftUI.Animation` (with Reduce Motion fallbacks), and `SwiftUI.Material` bindings.
 - `Scripts/generate.sh` — regenerates both the Swift types and the JSON snapshot from the source-of-truth Pkl modules. Supports `CATBIRD_BRAND_TOKENS_DIR` for isolated workspace regeneration.
 
 ## Usage
+
+### Foundation-only (`CatbirdBrand`)
 
 ```swift
 import CatbirdBrand
 
 let accent = Brand.color.catbird.accentLight       // "#4087FF"
 let onAccent = Brand.color.catbird.onAccent.light  // "#FFFFFF"
+let scheme = Brand.color.scheme(for: .dim)         // any SurfaceScheme
+let bgHex = scheme.background                      // "#111318"
 let radius = Brand.radius.md                       // 12
 let minHit = Brand.control.height.minHitTarget     // 44
 let enterResponse = Brand.motion.enter.response    // 0.35
 let displayWidth = Brand.type.display.widthPercent // 125
-let feedMeasure = Brand.type.measure.feed          // targetEm: 30.5, rowChromePt: 78, minPt: 520, maxPt: 740
+let feedWidth = Brand.type.measure.feed.resolvedWidthPt(bodyPt: 17.0) // 596
+```
+
+### SwiftUI & CoreGraphics (`CatbirdBrandUI`)
+
+```swift
+import CatbirdBrand
+import CatbirdBrandUI
+
+let scheme = Brand.color.scheme(for: .dim)
+let background = scheme.backgroundColor                  // SwiftUI.Color
+let accent = Brand.color.catbird.accentColor(for: .dim)  // SwiftUI.Color
+let enter = Brand.motion.enter.animation(reduceMotion: false)
+let glass = Brand.material.regular.swiftUIMaterial       // .regularMaterial
 ```
 
 ## Regenerate and verify the tokens
@@ -51,6 +71,20 @@ When editing shared Pkl modules in the full Catbird workspace, run `./docs/brand
 ## Dependency
 
 This package depends on [apple/pkl-swift](https://github.com/apple/pkl-swift) for the generated types' `PklCodingKey` decoding. The PklSwift runtime is only used for JSON decoding in this package — no live Pkl evaluation is performed at runtime.
+
+## Formatting and git hooks
+
+Enable the repository pre-commit hook to run `swift format lint --strict` on staged handwritten Swift files before committing (generated files under `Sources/CatbirdBrand/Generated/` are skipped automatically):
+
+```bash
+git config core.hooksPath .githooks
+```
+
+To auto-format handwritten files locally using `.swift-format`:
+
+```bash
+swift format format --in-place Package.swift Sources/CatbirdBrand/Brand.swift Tests
+```
 
 ## License
 
