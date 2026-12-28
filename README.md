@@ -63,14 +63,54 @@ Install the Pkl CLI and `jq`. `Scripts/generate.sh` reads `../docs/brand/tokens`
 
 ```bash
 ./Scripts/generate.sh
+python3 Scripts/test-strip-pkl-swift.py
 swift test
 ```
 
+On a standalone checkout (without `pkl` or the sibling `../docs/brand/tokens` directory), run `python3 Scripts/test-strip-pkl-swift.py` to execute the repeatable generation and post-processor parity test suite.
+
 When editing shared Pkl modules in the full Catbird workspace, run `./docs/brand/scripts/gen-all.sh` from the workspace root (`../docs/brand/scripts/gen-all.sh` from this package) so Swift, Kotlin, Rust, and web token outputs stay synchronized. Review the generated diff and run `swift test` to check the token values, reading widths, and color contrast thresholds. The repository’s GitHub Actions workflow builds the DocC reference with `Scripts/build-docs-site.sh`.
 
-## Dependency
+## Dependencies
 
-This package depends on [apple/pkl-swift](https://github.com/apple/pkl-swift) for the generated types' `PklCodingKey` decoding. The PklSwift runtime is only used for JSON decoding in this package — no live Pkl evaluation is performed at runtime.
+`CatbirdBrand` has zero runtime dependencies — all generated token types are plain `Decodable`, `Hashable`, and `Sendable` Swift structs decoded with `Foundation`. The Pkl CLI (with Apple's `pkl-swift` generator) is only required when regenerating tokens via `Scripts/generate.sh`, which automatically strips `PklSwift` runtime bindings from the generated Swift files.
+
+### Migration from `PklSwift` bindings (breaking change)
+
+To eliminate `apple/pkl-swift` (and its transitive dependencies) from the package graph, the codegen post-processor (`Scripts/strip-pkl-swift.py`) removes the following `PklSwift` runtime APIs from all generated `catbird_*` types (`catbird_Color`, `catbird_Control`, `catbird_Material`, `catbird_Motion`, `catbird_Radius`, `catbird_Space`, and `catbird_Type`):
+
+- `import PklSwift` (the `PklSwift` module is no longer linked or re-exported)
+- `PklRegisteredType` protocol conformances
+- `public static let registeredIdentifier: String` properties
+- `public static func loadFrom(source:)` and `public static func loadFrom(evaluator:source:)` methods
+
+All public module namespaces, struct definitions, properties, initializers, and `Decodable`, `Hashable`, and `Sendable` conformances are preserved.
+
+**How to migrate:**
+
+1. **Reading bundled tokens (recommended):** Access tokens directly through the `Brand` namespace (`Brand.color`, `Brand.type`, `Brand.space`, `Brand.radius`, `Brand.control`, `Brand.motion`, `Brand.material`) instead of calling `loadFrom(...)`.
+2. **Loading custom or external token snapshots without `PklSwift`:** Evaluate your Pkl module to JSON ahead of time (for example, `pkl eval Radius.pkl --format json > radius.json`) and decode the generated `Decodable` struct directly with `Foundation.JSONDecoder`:
+
+```swift
+import CatbirdBrand
+import Foundation
+
+// 1. Decode a standalone JSON snapshot exported via `pkl eval Radius.pkl --format json`
+let jsonURL = URL(fileURLWithPath: "/path/to/radius.json")
+let radiusData = try Data(contentsOf: jsonURL)
+let customRadius = try JSONDecoder().decode(catbird_Radius.Module.self, from: radiusData)
+
+// 2. Or decode from the bundled `Brand.tokensData` snapshot into a custom container
+struct BrandSnapshot: Decodable {
+    let version: String
+    let radius: catbird_Radius.Module
+    let motion: catbird_Motion.Module
+}
+
+let snapshot = try JSONDecoder().decode(BrandSnapshot.self, from: Brand.tokensData)
+```
+
+If your application still needs live in-process Pkl evaluation, add `apple/pkl-swift` directly to your own package manifest rather than relying on `CatbirdBrand` to re-export `PklSwift`.
 
 ## Formatting and git hooks
 

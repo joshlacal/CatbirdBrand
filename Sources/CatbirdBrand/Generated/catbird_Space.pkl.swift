@@ -1,5 +1,4 @@
 // Code generated from Pkl module `catbird.Space`. DO NOT EDIT.
-import PklSwift
 
 public enum catbird_Space {}
 
@@ -7,9 +6,7 @@ extension catbird_Space {
     /// Spacing scale for the Catbird design system.
     /// Primary grid is 4pt. `fine = 2pt` exists only for hairlines and
     /// sub-icon gaps; structural layout never uses `fine`.
-    public struct Module: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Space"
-
+    public struct Module: Decodable, Hashable, Sendable {
         public var fine: Int
 
         public var s1: Int
@@ -57,26 +54,5 @@ extension catbird_Space {
             self.s12 = s12
             self.s16 = s16
         }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it into `catbird_Space.Module`.
-    ///
-    /// - Parameter source: The source of the Pkl module.
-    public static func loadFrom(source: ModuleSource) async throws -> catbird_Space.Module {
-        try await PklSwift.withEvaluator { evaluator in
-            try await loadFrom(evaluator: evaluator, source: source)
-        }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it with the given evaluator into
-    /// `catbird_Space.Module`.
-    ///
-    /// - Parameter evaluator: The evaluator to use for evaluation.
-    /// - Parameter source: The module to evaluate.
-    public static func loadFrom(
-        evaluator: PklSwift.Evaluator,
-        source: PklSwift.ModuleSource
-    ) async throws -> catbird_Space.Module {
-        try await evaluator.evaluateModule(source: source, as: Module.self)
     }
 }

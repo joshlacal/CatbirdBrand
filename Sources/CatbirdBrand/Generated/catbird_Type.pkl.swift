@@ -1,5 +1,4 @@
 // Code generated from Pkl module `catbird.Type`. DO NOT EDIT.
-import PklSwift
 
 public enum catbird_Type {}
 
@@ -7,9 +6,7 @@ extension catbird_Type {
     /// Typography tokens. Fonts are platform-specific; scale roles
     /// (display / headline / title / body / caption) are shared.
     /// Extended width (125%) applies only to the `display` role.
-    public struct Module: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Type"
-
+    public struct Module: Decodable, Hashable, Sendable {
         public var primary: FontFamily
 
         public var display: Role
@@ -48,9 +45,7 @@ extension catbird_Type {
         }
     }
 
-    public struct FontFamily: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Type#FontFamily"
-
+    public struct FontFamily: Decodable, Hashable, Sendable {
         public var apple: String
 
         public var android: String
@@ -64,9 +59,7 @@ extension catbird_Type {
         }
     }
 
-    public struct Role: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Type#Role"
-
+    public struct Role: Decodable, Hashable, Sendable {
         public var minSize: Int
 
         public var maxSize: Int
@@ -99,9 +92,7 @@ extension catbird_Type {
     /// Responsive reading measure and macOS reading-body scale tokens.
     /// Keeps line lengths in the optimal ~60–70ch editorial range across Dynamic Type,
     /// custom font-size settings, line-spacing presets, and iPadOS/macOS viewports.
-    public struct Measure: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Type#Measure"
-
+    public struct Measure: Decodable, Hashable, Sendable {
         /// Em delta applied to `targetEm` for user line-spacing presets:
         /// tight (<= 0.85x) subtracts `lineSpacingEmDelta`, normal adds 0,
         /// relaxed (>= 1.2x) adds `lineSpacingEmDelta`.
@@ -142,9 +133,7 @@ extension catbird_Type {
 
     /// Font-relative reading measure specification for a layout role.
     /// Resolved width = roundTo4pt(clamp(bodyPt * (targetEm + lineDelta) + rowChromePt, minPt, maxPt)).
-    public struct MeasureSpec: PklRegisteredType, Decodable, Hashable, Sendable {
-        public static let registeredIdentifier: String = "catbird.Type#MeasureSpec"
-
+    public struct MeasureSpec: Decodable, Hashable, Sendable {
         /// Target body-em column width for the text area itself (~60–70ch sweet spot).
         public var targetEm: Float64
 
@@ -163,26 +152,5 @@ extension catbird_Type {
             self.minPt = minPt
             self.maxPt = maxPt
         }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it into `catbird_Type.Module`.
-    ///
-    /// - Parameter source: The source of the Pkl module.
-    public static func loadFrom(source: ModuleSource) async throws -> catbird_Type.Module {
-        try await PklSwift.withEvaluator { evaluator in
-            try await loadFrom(evaluator: evaluator, source: source)
-        }
-    }
-
-    /// Load the Pkl module at the given source and evaluate it with the given evaluator into
-    /// `catbird_Type.Module`.
-    ///
-    /// - Parameter evaluator: The evaluator to use for evaluation.
-    /// - Parameter source: The module to evaluate.
-    public static func loadFrom(
-        evaluator: PklSwift.Evaluator,
-        source: PklSwift.ModuleSource
-    ) async throws -> catbird_Type.Module {
-        try await evaluator.evaluateModule(source: source, as: Module.self)
     }
 }

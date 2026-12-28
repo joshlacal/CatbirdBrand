@@ -14,15 +14,9 @@ let package = Package(
         .library(name: "CatbirdBrand", targets: ["CatbirdBrand"]),
         .library(name: "CatbirdBrandUI", targets: ["CatbirdBrandUI"]),
     ],
-    dependencies: [
-        .package(url: "https://github.com/apple/pkl-swift", from: "0.8.2")
-    ],
     targets: [
         .target(
             name: "CatbirdBrand",
-            dependencies: [
-                .product(name: "PklSwift", package: "pkl-swift")
-            ],
             path: "Sources/CatbirdBrand",
             resources: [.process("Resources")]
         ),
