@@ -95,7 +95,7 @@ private func expectCGColor(
 @Test func paletteColorAndCGColorAccessorsMatchTokens() {
     let catbird = Brand.color.catbird
 
-    #expect(catbird.accentLightColor == Color(brandHex: "#4087FF"))
+    #expect(catbird.accentLightColor == Color(brandHex: "#5192FF"))
     #expect(catbird.accentDarkColor == Color(brandHex: "#5192FF"))
     #expect(catbird.accentTextColor == Color(brandHex: "#005EFF"))
     #expect(catbird.accentTextDarkColor == Color(brandHex: "#5192FF"))
@@ -161,7 +161,7 @@ private func expectCGColor(
 
     let dimBorder = Brand.color.border(for: .dim)
     #expect(dimBorder.subtleColor == Color(brandHex: "#323540"))
-    #expect(dimBorder.prominentColor == Color(brandHex: "#727785"))
+    #expect(dimBorder.prominentColor == Color(brandHex: "#6E7280"))
     expectCGColor(
         dimBorder.subtleCGColor,
         red: Double(0x32) / 255.0,

@@ -33,7 +33,7 @@ dependencies: [
 ```swift
 import CatbirdBrand
 
-let accent = Brand.color.catbird.accentLight       // "#4087FF"
+let accent = Brand.color.catbird.accentLight       // "#5192FF"
 let onAccent = Brand.color.catbird.onAccent.light  // "#FFFFFF"
 let scheme = Brand.color.scheme(for: .dim)         // any SurfaceScheme
 let bgHex = scheme.background                      // "#111318"

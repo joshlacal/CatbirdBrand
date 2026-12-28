@@ -8,8 +8,8 @@ extension catbird_Color {
     ///
     /// Palette values for the six non-Catbird palettes were translated from iOS
     /// `ThemeManager.swift` sRGB values. Each palette carries light/dark chrome
-    /// accents, WCAG AA-normal light/dark text accents, WCAG AA UI/Large (≥3.0:1)
-    /// foreground inks (`onAccent`), and a 135° gradient partner.
+    /// accents, WCAG AA-normal light/dark text accents, WCAG AA-normal foreground
+    /// inks (`onAccent`), and a 135° gradient partner.
     public struct Module: PklRegisteredType, Decodable, Hashable, Sendable {
         public static let registeredIdentifier: String = "catbird.Color"
 
@@ -96,7 +96,7 @@ extension catbird_Color {
 
         /// Text-safe accent for dark mode. Same role as accentText on the
         /// dim and true-black dark surfaces (≥4.5:1 on background, surface,
-        /// surfaceContainer, and surfaceContainerHigh).
+        /// and surfaceContainer).
         public var accentTextDark: String
 
         /// Lighter stop of the brand gradient (accentLight → gradientPartner
