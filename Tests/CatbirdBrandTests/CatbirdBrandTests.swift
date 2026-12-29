@@ -426,8 +426,20 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(ThemeMode.allCases == [.light, .dim, .trueBlack])
 }
 
+@Test func legacySchemeCallerPreservesExistentialSignatureAndConcreteRuntimeTypes() {
+    let legacyLookup: (ThemeMode) -> any SurfaceScheme = Brand.color.scheme(for:)
+
+    let lightScheme = legacyLookup(.light)
+    let dimScheme = legacyLookup(.dim)
+    let trueBlackScheme = legacyLookup(.trueBlack)
+
+    #expect((lightScheme as? catbird_Color.LightScheme) == Brand.color.light)
+    #expect((dimScheme as? catbird_Color.DarkScheme) == Brand.color.dim)
+    #expect((trueBlackScheme as? catbird_Color.DarkScheme) == Brand.color.trueBlack)
+}
+
 @Test func resolvedSurfaceSchemeIsConcreteAndMatchesSourceSchemesAcrossAllModes() {
-    let light: ResolvedSurfaceScheme = Brand.color.scheme(for: .light)
+    let light: ResolvedSurfaceScheme = Brand.color.resolvedScheme(for: .light)
     #expect(light == ResolvedSurfaceScheme(Brand.color.light))
     #expect(light.background == Brand.color.light.canvas)
     #expect(light.surface == Brand.color.light.card)
@@ -437,7 +449,7 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(light.onSurfaceVariant == Brand.color.light.onSurfaceVariant)
     #expect(light.border == Brand.color.light.border)
 
-    let dim: ResolvedSurfaceScheme = Brand.color.scheme(for: .dim)
+    let dim: ResolvedSurfaceScheme = Brand.color.resolvedScheme(for: .dim)
     #expect(dim == ResolvedSurfaceScheme(Brand.color.dim))
     #expect(dim.background == Brand.color.dim.background)
     #expect(dim.surface == Brand.color.dim.surface)
@@ -447,7 +459,7 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(dim.onSurfaceVariant == Brand.color.dim.onSurfaceVariant)
     #expect(dim.border == Brand.color.dim.border)
 
-    let trueBlack: ResolvedSurfaceScheme = Brand.color.scheme(for: .trueBlack)
+    let trueBlack: ResolvedSurfaceScheme = Brand.color.resolvedScheme(for: .trueBlack)
     #expect(trueBlack == ResolvedSurfaceScheme(Brand.color.trueBlack))
     #expect(trueBlack.background == Brand.color.trueBlack.background)
     #expect(trueBlack.surface == Brand.color.trueBlack.surface)

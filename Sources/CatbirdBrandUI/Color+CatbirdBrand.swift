@@ -37,23 +37,17 @@ public struct SRGBComponents: Hashable, Sendable {
             }
         }
 
-        if start < end, utf8[start] == 0x23 {
-            utf8.formIndex(after: &start)
+        let value: UInt32?
+        if start < end,
+            utf8[start] >= 0x80 || utf8[utf8.index(before: end)] >= 0x80
+        {
+            let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            value = Self.parseHexDigits(trimmed.utf8)
+        } else {
+            value = Self.parseHexDigits(utf8[start..<end])
         }
 
-        var value: UInt32 = 0
-        var digitCount = 0
-        var index = start
-        while index < end {
-            guard digitCount < 6, let nibble = Self.hexNibble(utf8[index]) else {
-                return nil
-            }
-            value = (value << 4) | nibble
-            digitCount += 1
-            utf8.formIndex(after: &index)
-        }
-
-        guard digitCount == 6 else {
+        guard let value else {
             return nil
         }
 
@@ -87,6 +81,29 @@ public struct SRGBComponents: Hashable, Sendable {
 
     private static func isASCIIWhitespace(_ byte: UInt8) -> Bool {
         byte == 0x20 || (byte >= 0x09 && byte <= 0x0D)
+    }
+
+    private static func parseHexDigits<Bytes: Collection>(_ bytes: Bytes) -> UInt32?
+    where Bytes.Element == UInt8 {
+        var index = bytes.startIndex
+        let end = bytes.endIndex
+
+        if index < end, bytes[index] == 0x23 {
+            bytes.formIndex(after: &index)
+        }
+
+        var value: UInt32 = 0
+        var digitCount = 0
+        while index < end {
+            guard digitCount < 6, let nibble = hexNibble(bytes[index]) else {
+                return nil
+            }
+            value = (value << 4) | nibble
+            digitCount += 1
+            bytes.formIndex(after: &index)
+        }
+
+        return digitCount == 6 ? value : nil
     }
 
     private static func hexNibble(_ byte: UInt8) -> UInt32? {

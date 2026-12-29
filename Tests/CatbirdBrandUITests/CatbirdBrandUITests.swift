@@ -276,7 +276,34 @@ private func expectCGColor(
     #expect(paddedNoHash?.green == Double(0xAD) / 255.0)
     #expect(paddedNoHash?.blue == Double(0xBE) / 255.0)
 
-    for malformed in ["   ", "\t\n", "# 5192FF", "#51 92FF", "#5192FF#"] {
+    let unicodeWrapped = SRGBComponents(hex: "\u{00A0}#5192FF\u{2003}", opacity: 0.75)
+    #expect(unicodeWrapped?.red == Double(0x51) / 255.0)
+    #expect(unicodeWrapped?.green == Double(0x92) / 255.0)
+    #expect(unicodeWrapped?.blue == 1.0)
+    #expect(unicodeWrapped?.opacity == 0.75)
+
+    let unicodeMixed = SRGBComponents(hex: " \u{2003}\t005EFF\n\u{00A0} ")
+    #expect(unicodeMixed?.red == 0.0)
+    #expect(unicodeMixed?.green == Double(0x5E) / 255.0)
+    #expect(unicodeMixed?.blue == 1.0)
+
+    #expect(Color(brandHex: "\u{00A0}#5192FF\u{2003}") == Color(brandHex: "#5192FF"))
+    if let cg = CGColor.brandHex("\u{00A0}#5192FF\u{2003}") {
+        expectCGColor(cg, red: Double(0x51) / 255.0, green: Double(0x92) / 255.0, blue: 1.0)
+    } else {
+        Issue.record("Expected valid CGColor for Unicode whitespace-padded hex")
+    }
+
+    for malformed in [
+        "   ",
+        "\t\n",
+        "\u{00A0}\u{2003}",
+        "#\u{00A0}5192FF",
+        "#51\u{2003}92FF",
+        "# 5192FF",
+        "#51 92FF",
+        "#5192FF#",
+    ] {
         #expect(SRGBComponents(hex: malformed) == nil, "Expected nil for '\(malformed)'")
     }
 }
@@ -290,6 +317,9 @@ private func expectCGColor(
     #expect(Brand.color.border(for: .dim).subtleCGColor === Brand.color.dim.border.subtleCGColor)
     #expect(
         Brand.color.scheme(for: .light).backgroundCGColor === Brand.color.light.backgroundCGColor)
+    #expect(
+        Brand.color.resolvedScheme(for: .light).backgroundCGColor
+            === Brand.color.light.backgroundCGColor)
 
     for (_, palette) in Brand.color.all {
         #expect(palette.accentLightCGColor === palette.accentLightCGColor)
@@ -302,15 +332,19 @@ private func expectCGColor(
     }
 
     for mode in ThemeMode.allCases {
-        let scheme = Brand.color.scheme(for: mode)
-        #expect(scheme.backgroundCGColor === scheme.backgroundCGColor)
-        #expect(scheme.surfaceCGColor === scheme.surfaceCGColor)
-        #expect(scheme.surfaceContainerCGColor === scheme.surfaceContainerCGColor)
-        #expect(scheme.surfaceContainerHighCGColor === scheme.surfaceContainerHighCGColor)
-        #expect(scheme.onSurfaceCGColor === scheme.onSurfaceCGColor)
-        #expect(scheme.onSurfaceVariantCGColor === scheme.onSurfaceVariantCGColor)
-        #expect(scheme.border.subtleCGColor === scheme.border.subtleCGColor)
-        #expect(scheme.border.prominentCGColor === scheme.border.prominentCGColor)
+        let legacyScheme = Brand.color.scheme(for: mode)
+        let resolvedScheme = Brand.color.resolvedScheme(for: mode)
+        #expect(legacyScheme.backgroundCGColor === resolvedScheme.backgroundCGColor)
+        #expect(resolvedScheme.backgroundCGColor === resolvedScheme.backgroundCGColor)
+        #expect(resolvedScheme.surfaceCGColor === resolvedScheme.surfaceCGColor)
+        #expect(resolvedScheme.surfaceContainerCGColor === resolvedScheme.surfaceContainerCGColor)
+        #expect(
+            resolvedScheme.surfaceContainerHighCGColor
+                === resolvedScheme.surfaceContainerHighCGColor)
+        #expect(resolvedScheme.onSurfaceCGColor === resolvedScheme.onSurfaceCGColor)
+        #expect(resolvedScheme.onSurfaceVariantCGColor === resolvedScheme.onSurfaceVariantCGColor)
+        #expect(resolvedScheme.border.subtleCGColor === resolvedScheme.border.subtleCGColor)
+        #expect(resolvedScheme.border.prominentCGColor === resolvedScheme.border.prominentCGColor)
     }
 }
 

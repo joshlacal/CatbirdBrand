@@ -39,7 +39,7 @@ public protocol SurfaceScheme: Sendable {
 }
 
 /// Concrete unified surface, foreground, and border color scheme returned by
-/// `catbird_Color.Module.scheme(for:)`, avoiding existential boxing.
+/// `catbird_Color.Module.resolvedScheme(for:)`, avoiding existential boxing.
 public struct ResolvedSurfaceScheme: SurfaceScheme, Hashable, Sendable {
     public let background: String
     public let surface: String
@@ -88,8 +88,21 @@ extension catbird_Color.LightScheme: SurfaceScheme {
 extension catbird_Color.DarkScheme: SurfaceScheme {}
 
 extension catbird_Color.Module {
-    /// Returns the unified `ResolvedSurfaceScheme` for the given `ThemeMode`.
-    public func scheme(for mode: ThemeMode) -> ResolvedSurfaceScheme {
+    /// Returns the unified `SurfaceScheme` for the given `ThemeMode`.
+    public func scheme(for mode: ThemeMode) -> any SurfaceScheme {
+        switch mode {
+        case .light:
+            return light
+        case .dim:
+            return dim
+        case .trueBlack:
+            return trueBlack
+        }
+    }
+
+    /// Returns the concrete `ResolvedSurfaceScheme` for the given `ThemeMode`,
+    /// avoiding existential boxing.
+    public func resolvedScheme(for mode: ThemeMode) -> ResolvedSurfaceScheme {
         switch mode {
         case .light:
             return ResolvedSurfaceScheme(light)
