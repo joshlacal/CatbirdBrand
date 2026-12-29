@@ -114,16 +114,18 @@ If your application still needs live in-process Pkl evaluation, add `apple/pkl-s
 
 ## Formatting and git hooks
 
-Enable the repository pre-commit hook to run `swift format lint --strict` on staged handwritten Swift files before committing (generated files under `Sources/CatbirdBrand/Generated/` are skipped automatically):
+Install the repository-local pre-commit hook to run `swift format lint --strict` on staged handwritten Swift index content before committing (generated files under `Sources/CatbirdBrand/Generated/` are skipped automatically):
 
 ```bash
-git config core.hooksPath .githooks
+bash Scripts/install-hooks.sh
 ```
+
+The installer only creates `.git/hooks/pre-commit` when `core.hooksPath` is unset and no repository-local `pre-commit` hook exists (repeated runs after automatic installation are idempotent). If `core.hooksPath` is configured or a repository-local `pre-commit` hook already exists, the installer leaves existing hooks, their permissions, and Git configuration untouched and prints manual chaining instructions.
 
 To auto-format handwritten files locally using `.swift-format`:
 
 ```bash
-swift format format --in-place --recursive Package.swift Sources/CatbirdBrand/*.swift Sources/CatbirdBrandUI Tests
+swift format format --in-place --recursive --configuration .swift-format Package.swift Sources/CatbirdBrand/*.swift Sources/CatbirdBrandUI Tests
 ```
 
 ## License

@@ -85,14 +85,17 @@ jobs:
           set -euo pipefail
           python3 Scripts/test-strip-pkl-swift.py
 
-      - name: Check regeneration drift when token source directory is available
+      # Canonical Pkl token sources live outside this standalone repo; skip unless
+      # CATBIRD_BRAND_TOKENS_DIR is configured, and fail loudly if configured but missing.
+      - name: Check Pkl regeneration drift
+        if: ${{ vars.CATBIRD_BRAND_TOKENS_DIR != '' }}
         env:
           CATBIRD_BRAND_TOKENS_DIR: ${{ vars.CATBIRD_BRAND_TOKENS_DIR }}
         run: |
           set -euo pipefail
-          if [[ -z "${CATBIRD_BRAND_TOKENS_DIR:-}" || ! -d "$CATBIRD_BRAND_TOKENS_DIR" ]]; then
-            echo "CATBIRD_BRAND_TOKENS_DIR is not available on this runner; skipping full Pkl regeneration."
-            exit 0
+          if [[ ! -d "$CATBIRD_BRAND_TOKENS_DIR" ]]; then
+            echo "error: CATBIRD_BRAND_TOKENS_DIR does not exist on this runner: $CATBIRD_BRAND_TOKENS_DIR" >&2
+            exit 1
           fi
 
           bash Scripts/generate.sh
