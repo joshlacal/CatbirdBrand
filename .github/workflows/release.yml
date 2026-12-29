@@ -95,8 +95,28 @@ jobs:
             echo "error: CHANGELOG.md has no entries under ## $tag" >&2
             exit 1
           fi
-          if gh release view "$tag" >/dev/null 2>&1; then
+          repo="${GITHUB_REPOSITORY:?GITHUB_REPOSITORY must be set}"
+          lookup_out="$RUNNER_TEMP/release-lookup.out"
+          lookup_err="$RUNNER_TEMP/release-lookup.err"
+          set +e
+          gh api --include "repos/${repo}/releases/tags/${tag}" > "$lookup_out" 2> "$lookup_err"
+          lookup_status=$?
+          set -e
+          status_line=""
+          IFS= read -r status_line < "$lookup_out" || true
+          status_line="${status_line%$'\r'}"
+          http_status=""
+          if [[ "$status_line" =~ ^HTTP/[0-9]+(\.[0-9]+)?[[:space:]]+([0-9]{3})([[:space:]]|$) ]]; then
+            http_status="${BASH_REMATCH[2]}"
+          fi
+          if [ "$lookup_status" -eq 0 ]; then
             gh release edit "$tag" --title "$tag" --notes-file "$notes_file"
-          else
+          elif [ "$http_status" = "404" ]; then
             gh release create "$tag" --verify-tag --title "$tag" --notes-file "$notes_file"
+          else
+            echo "error: failed to look up GitHub Release for tag $tag (exit $lookup_status${http_status:+, HTTP $http_status})" >&2
+            if [ -s "$lookup_err" ]; then
+              cat "$lookup_err" >&2
+            fi
+            exit "$lookup_status"
           fi
