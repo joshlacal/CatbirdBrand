@@ -38,6 +38,46 @@ public protocol SurfaceScheme: Sendable {
     var border: catbird_Color.Border { get }
 }
 
+/// Concrete unified surface, foreground, and border color scheme returned by
+/// `catbird_Color.Module.scheme(for:)`, avoiding existential boxing.
+public struct ResolvedSurfaceScheme: SurfaceScheme, Hashable, Sendable {
+    public let background: String
+    public let surface: String
+    public let surfaceContainer: String
+    public let surfaceContainerHigh: String
+    public let onSurface: String
+    public let onSurfaceVariant: String
+    public let border: catbird_Color.Border
+
+    public init(
+        background: String,
+        surface: String,
+        surfaceContainer: String,
+        surfaceContainerHigh: String,
+        onSurface: String,
+        onSurfaceVariant: String,
+        border: catbird_Color.Border
+    ) {
+        self.background = background
+        self.surface = surface
+        self.surfaceContainer = surfaceContainer
+        self.surfaceContainerHigh = surfaceContainerHigh
+        self.onSurface = onSurface
+        self.onSurfaceVariant = onSurfaceVariant
+        self.border = border
+    }
+
+    public init(_ scheme: some SurfaceScheme) {
+        self.background = scheme.background
+        self.surface = scheme.surface
+        self.surfaceContainer = scheme.surfaceContainer
+        self.surfaceContainerHigh = scheme.surfaceContainerHigh
+        self.onSurface = scheme.onSurface
+        self.onSurfaceVariant = scheme.onSurfaceVariant
+        self.border = scheme.border
+    }
+}
+
 extension catbird_Color.LightScheme: SurfaceScheme {
     public var background: String { canvas }
     public var surface: String { card }
@@ -48,15 +88,15 @@ extension catbird_Color.LightScheme: SurfaceScheme {
 extension catbird_Color.DarkScheme: SurfaceScheme {}
 
 extension catbird_Color.Module {
-    /// Returns the unified `SurfaceScheme` for the given `ThemeMode`.
-    public func scheme(for mode: ThemeMode) -> any SurfaceScheme {
+    /// Returns the unified `ResolvedSurfaceScheme` for the given `ThemeMode`.
+    public func scheme(for mode: ThemeMode) -> ResolvedSurfaceScheme {
         switch mode {
         case .light:
-            return light
+            return ResolvedSurfaceScheme(light)
         case .dim:
-            return dim
+            return ResolvedSurfaceScheme(dim)
         case .trueBlack:
-            return trueBlack
+            return ResolvedSurfaceScheme(trueBlack)
         }
     }
 

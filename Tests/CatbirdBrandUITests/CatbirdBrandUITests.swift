@@ -263,3 +263,118 @@ private func expectCGColor(
     #expect(unknown.materialKind == nil)
     let _: Material = unknown.swiftUIMaterial
 }
+
+@Test func sRGBHexParsingHandlesWhitespacePaddingAndLowercaseHex() {
+    let tabAndCRLF = SRGBComponents(hex: "\t\r\n #a1B2c3 \t\n", opacity: 0.25)
+    #expect(tabAndCRLF?.red == Double(0xA1) / 255.0)
+    #expect(tabAndCRLF?.green == Double(0xB2) / 255.0)
+    #expect(tabAndCRLF?.blue == Double(0xC3) / 255.0)
+    #expect(tabAndCRLF?.opacity == 0.25)
+
+    let paddedNoHash = SRGBComponents(hex: "  deadBE  ")
+    #expect(paddedNoHash?.red == Double(0xDE) / 255.0)
+    #expect(paddedNoHash?.green == Double(0xAD) / 255.0)
+    #expect(paddedNoHash?.blue == Double(0xBE) / 255.0)
+
+    for malformed in ["   ", "\t\n", "# 5192FF", "#51 92FF", "#5192FF#"] {
+        #expect(SRGBComponents(hex: malformed) == nil, "Expected nil for '\(malformed)'")
+    }
+}
+
+@Test func bundledTokenCGColorsReuseCachedInstances() {
+    let catbird = Brand.color.catbird
+    #expect(catbird.accentLightCGColor === catbird.accentLightCGColor)
+    #expect(catbird.accentLightCGColor === catbird.accentDarkCGColor)
+    #expect(
+        Brand.color.semantic.successCGColor === Brand.color.semantic.encryptionShieldCGColor)
+    #expect(Brand.color.border(for: .dim).subtleCGColor === Brand.color.dim.border.subtleCGColor)
+    #expect(
+        Brand.color.scheme(for: .light).backgroundCGColor === Brand.color.light.backgroundCGColor)
+
+    for (_, palette) in Brand.color.all {
+        #expect(palette.accentLightCGColor === palette.accentLightCGColor)
+        #expect(palette.accentDarkCGColor === palette.accentDarkCGColor)
+        #expect(palette.accentTextCGColor === palette.accentTextCGColor)
+        #expect(palette.accentTextDarkCGColor === palette.accentTextDarkCGColor)
+        #expect(palette.gradientPartnerCGColor === palette.gradientPartnerCGColor)
+        #expect(palette.onAccent.lightCGColor === palette.onAccent.lightCGColor)
+        #expect(palette.onAccent.darkCGColor === palette.onAccent.darkCGColor)
+    }
+
+    for mode in ThemeMode.allCases {
+        let scheme = Brand.color.scheme(for: mode)
+        #expect(scheme.backgroundCGColor === scheme.backgroundCGColor)
+        #expect(scheme.surfaceCGColor === scheme.surfaceCGColor)
+        #expect(scheme.surfaceContainerCGColor === scheme.surfaceContainerCGColor)
+        #expect(scheme.surfaceContainerHighCGColor === scheme.surfaceContainerHighCGColor)
+        #expect(scheme.onSurfaceCGColor === scheme.onSurfaceCGColor)
+        #expect(scheme.onSurfaceVariantCGColor === scheme.onSurfaceVariantCGColor)
+        #expect(scheme.border.subtleCGColor === scheme.border.subtleCGColor)
+        #expect(scheme.border.prominentCGColor === scheme.border.prominentCGColor)
+    }
+}
+
+@Test func customNonBundledHexTokensFallBackToParsing() {
+    let customBorder = catbird_Color.Border(subtle: "#123456", prominent: "abcdef")
+    #expect(customBorder.subtleColor == Color(brandHex: "#123456"))
+    #expect(customBorder.prominentColor == Color(brandHex: "#ABCDEF"))
+    expectCGColor(
+        customBorder.subtleCGColor,
+        red: Double(0x12) / 255.0,
+        green: Double(0x34) / 255.0,
+        blue: Double(0x56) / 255.0
+    )
+    expectCGColor(
+        customBorder.prominentCGColor,
+        red: Double(0xAB) / 255.0,
+        green: Double(0xCD) / 255.0,
+        blue: Double(0xEF) / 255.0
+    )
+
+    let customScheme = ResolvedSurfaceScheme(
+        background: "  #789ABC\t\n",
+        surface: "#2468AC",
+        surfaceContainer: "#13579B",
+        surfaceContainerHigh: "#0F1E2D",
+        onSurface: "#FEDCBA",
+        onSurfaceVariant: "#987654",
+        border: customBorder
+    )
+    #expect(customScheme.backgroundColor == Color(brandHex: "#789ABC"))
+    expectCGColor(
+        customScheme.backgroundCGColor,
+        red: Double(0x78) / 255.0,
+        green: Double(0x9A) / 255.0,
+        blue: Double(0xBC) / 255.0
+    )
+}
+
+@Test func materialBindingsSupportWhitespacePaddedInputs() {
+    let cases: [(String, GlassMaterialKind)] = [
+        ("  .ultraThinMaterial \n", .ultraThin),
+        ("\t.thinMaterial", .thin),
+        (".regularMaterial  ", .regular),
+        ("\r\n.thickMaterial\r\n", .thick),
+        (" .ultraThickMaterial ", .ultraThick),
+    ]
+
+    for (rawMaterial, expected) in cases {
+        let binding = catbird_Material.GlassBinding(
+            iosSwiftUIMaterial: rawMaterial,
+            androidElevationDp: 0,
+            androidSurfaceRole: "surface",
+            webBackdropFilter: "none"
+        )
+        #expect(binding.materialKind == expected)
+        let _: Material = binding.swiftUIMaterial
+    }
+
+    let blank = catbird_Material.GlassBinding(
+        iosSwiftUIMaterial: "   \t\n ",
+        androidElevationDp: 0,
+        androidSurfaceRole: "surface",
+        webBackdropFilter: "none"
+    )
+    #expect(blank.materialKind == nil)
+    let _: Material = blank.swiftUIMaterial
+}
