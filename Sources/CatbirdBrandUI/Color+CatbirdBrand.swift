@@ -186,6 +186,34 @@ extension catbird_Color.Palette {
     public func onAccentCGColor(for mode: ThemeMode) -> CGColor {
         onAccent.cgColor(for: mode)
     }
+
+    /// The two canonical stops (`accentLightColor` to `gradientPartnerColor`) for this palette's
+    /// brand gradient.
+    ///
+    /// Always pairs `accentLightColor` with `gradientPartnerColor` across light and dark modes
+    /// so palettes where `accentDark == gradientPartner` never collapse into a flat fill.
+    public var brandGradientColors: [Color] {
+        [accentLightColor, gradientPartnerColor]
+    }
+
+    /// The two canonical `CGColor` stops (`accentLightCGColor` to `gradientPartnerCGColor`) for
+    /// this palette's brand gradient.
+    public var brandGradientCGColors: [CGColor] {
+        [accentLightCGColor, gradientPartnerCGColor]
+    }
+
+    /// The canonical 135° (`topLeading` to `bottomTrailing`) brand `LinearGradient`
+    /// pairing `accentLightColor` to `gradientPartnerColor`.
+    ///
+    /// Remains constant across Light, Dim, and True Black modes so every palette renders two
+    /// distinct gradient stops in all color schemes.
+    public var brandGradient: LinearGradient {
+        LinearGradient(
+            colors: brandGradientColors,
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+    }
 }
 
 // MARK: - Semantic

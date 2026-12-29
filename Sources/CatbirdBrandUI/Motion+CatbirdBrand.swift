@@ -39,7 +39,11 @@ extension catbird_Motion.Binding {
     /// Resolves the `SwiftUI.Animation` for this motion intent, honoring the user's
     /// Reduce Motion accessibility preference.
     ///
-    /// - Parameter reduceMotion: Pass `@Environment(\.accessibilityReduceMotion)` (defaults to `false`).
+    /// Prefer `View.brandAnimation(_:value:)` inside SwiftUI views so
+    /// `@Environment(\.accessibilityReduceMotion)` is read automatically.
+    ///
+    /// - Parameter reduceMotion: Pass `@Environment(\.accessibilityReduceMotion)`
+    ///   (defaults to `false`).
     /// - Returns: The resolved `SwiftUI.Animation`, or `nil` when Reduce Motion is active and
     ///   `reduceMotionFallback` is `"none"` (or `reduceMotionDuration <= 0`).
     public func animation(reduceMotion: Bool = false) -> Animation? {
@@ -57,5 +61,38 @@ extension catbird_Motion.Binding {
         default:
             return reduceMotionDuration > 0 ? .linear(duration: reduceMotionDuration) : nil
         }
+    }
+}
+
+/// A `ViewModifier` that animates changes to `value` using a Catbird brand motion binding
+/// while automatically reading `@Environment(\.accessibilityReduceMotion)`.
+public struct BrandMotionModifier<Value: Equatable>: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    public let binding: catbird_Motion.Binding
+    public let value: Value
+
+    public init(binding: catbird_Motion.Binding, value: Value) {
+        self.binding = binding
+        self.value = value
+    }
+
+    public func body(content: Content) -> some View {
+        content.animation(binding.animation(reduceMotion: reduceMotion), value: value)
+    }
+}
+
+extension View {
+    /// Animates changes to `value` using the given Catbird brand motion binding, automatically
+    /// honoring `@Environment(\.accessibilityReduceMotion)` via the token's Reduce Motion fallback.
+    ///
+    /// - Parameters:
+    ///   - binding: A Catbird motion binding such as `Brand.motion.enter` or `Brand.motion.exit`.
+    ///   - value: The equatable state value whose changes trigger the animation.
+    public func brandAnimation<Value: Equatable>(
+        _ binding: catbird_Motion.Binding,
+        value: Value
+    ) -> some View {
+        modifier(BrandMotionModifier(binding: binding, value: value))
     }
 }
