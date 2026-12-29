@@ -104,28 +104,6 @@ jobs:
             exit 1
           fi
 
-  format-lint:
-    name: Format & lint
-    runs-on: macos-15
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Lint Swift formatting and style
-        run: |
-          set -euo pipefail
-          files=()
-          while IFS= read -r -d '' file; do
-            files+=("$file")
-          done < <(find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/CatbirdBrand/Generated/*' -print0)
-          test "${#files[@]}" -gt 0
-          xcrun swift format lint --strict --configuration .swift-format "${files[@]}"
-
   build-and-test:
     name: Test and build SDKs
     runs-on: macos-15
@@ -146,6 +124,16 @@ jobs:
           echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun swift --version
+
+      - name: Lint Swift formatting and style
+        run: |
+          set -euo pipefail
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/CatbirdBrand/Generated/*' -print0)
+          test "${#files[@]}" -gt 0
+          xcrun swift format lint --strict --configuration .swift-format "${files[@]}"
 
       - name: Test Debug and Release on macOS
         run: |
