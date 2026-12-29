@@ -11,8 +11,8 @@ public enum ThemeMode: String, CaseIterable, Hashable, Sendable, Codable {
 /// Maps the asymmetric generated scheme properties onto a single semantic vocabulary:
 /// - `background`: `LightScheme.canvas` / `DarkScheme.background`
 /// - `surface`: `LightScheme.card` / `DarkScheme.surface`
-/// - `surfaceContainer`: `LightScheme.elevated` / `DarkScheme.surfaceContainer`
-/// - `surfaceContainerHigh`: `LightScheme.grouped` / `DarkScheme.surfaceContainerHigh`
+/// - `surfaceContainer`: `LightScheme.grouped` / `DarkScheme.surfaceContainer`
+/// - `surfaceContainerHigh`: `LightScheme.elevated` / `DarkScheme.surfaceContainerHigh`
 public protocol SurfaceScheme: Sendable {
     /// Base canvas / window background hex color.
     var background: String { get }
@@ -20,10 +20,10 @@ public protocol SurfaceScheme: Sendable {
     /// Primary card / content surface hex color.
     var surface: String { get }
 
-    /// Elevated / secondary container surface hex color.
+    /// Grouped / secondary container surface hex color.
     var surfaceContainer: String { get }
 
-    /// Grouped / high-emphasis container surface hex color.
+    /// Elevated / high-emphasis container surface hex color.
     var surfaceContainerHigh: String { get }
 
     /// Primary foreground ink hex color on surfaces.
@@ -39,8 +39,8 @@ public protocol SurfaceScheme: Sendable {
 extension catbird_Color.LightScheme: SurfaceScheme {
     public var background: String { canvas }
     public var surface: String { card }
-    public var surfaceContainer: String { elevated }
-    public var surfaceContainerHigh: String { grouped }
+    public var surfaceContainer: String { grouped }
+    public var surfaceContainerHigh: String { elevated }
 }
 
 extension catbird_Color.DarkScheme: SurfaceScheme {}

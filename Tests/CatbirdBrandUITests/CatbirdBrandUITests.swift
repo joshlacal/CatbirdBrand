@@ -173,11 +173,24 @@ private func expectCGColor(
     let light = Brand.color.scheme(for: .light)
     #expect(light.backgroundColor == Color(brandHex: "#FFFFFF"))
     #expect(light.surfaceColor == Color(brandHex: "#F2F2F7"))
-    #expect(light.surfaceContainerColor == Color(brandHex: "#FFFFFF"))
-    #expect(light.surfaceContainerHighColor == Color(brandHex: "#F2F2F7"))
+    #expect(light.surfaceContainerColor == Color(brandHex: "#F2F2F7"))
+    #expect(light.surfaceContainerHighColor == Color(brandHex: "#FFFFFF"))
     #expect(light.onSurfaceColor == Color(brandHex: "#111318"))
     #expect(light.onSurfaceVariantColor == Color(brandHex: "#5C5F66"))
     expectCGColor(light.backgroundCGColor, red: 1.0, green: 1.0, blue: 1.0)
+    expectCGColor(
+        light.surfaceCGColor,
+        red: Double(0xF2) / 255.0,
+        green: Double(0xF2) / 255.0,
+        blue: Double(0xF7) / 255.0
+    )
+    expectCGColor(
+        light.surfaceContainerCGColor,
+        red: Double(0xF2) / 255.0,
+        green: Double(0xF2) / 255.0,
+        blue: Double(0xF7) / 255.0
+    )
+    expectCGColor(light.surfaceContainerHighCGColor, red: 1.0, green: 1.0, blue: 1.0)
 
     let dim = Brand.color.scheme(for: .dim)
     #expect(dim.backgroundColor == Color(brandHex: "#111318"))
