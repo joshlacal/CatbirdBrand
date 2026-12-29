@@ -57,6 +57,22 @@ public struct SRGBComponents: Hashable, Sendable {
     }
 }
 
+internal enum ColorTokenValidation {
+    internal static let fallbackComponents = SRGBComponents(red: 0, green: 0, blue: 0, opacity: 0)
+
+    @TaskLocal
+    internal static var onInvalidTokenHex: (@Sendable (String) -> Void)?
+
+    internal static func reportInvalidTokenHex(_ hex: String) {
+        let message = "CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'"
+        if let handler = onInvalidTokenHex {
+            handler(message)
+        } else {
+            assertionFailure(message)
+        }
+    }
+}
+
 extension Color {
     /// Creates an sRGB `SwiftUI.Color` from a 6-digit hex string (e.g. `"#5192FF"` or `"5192FF"`).
     ///
@@ -70,7 +86,8 @@ extension Color {
 
     internal static func fromTokenHex(_ hex: String) -> Color {
         guard let color = Color(brandHex: hex) else {
-            preconditionFailure("CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'")
+            ColorTokenValidation.reportInvalidTokenHex(hex)
+            return ColorTokenValidation.fallbackComponents.swiftUIColor
         }
         return color
     }
@@ -86,7 +103,8 @@ extension CGColor {
 
     internal static func fromTokenHex(_ hex: String) -> CGColor {
         guard let color = CGColor.brandHex(hex) else {
-            preconditionFailure("CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'")
+            ColorTokenValidation.reportInvalidTokenHex(hex)
+            return ColorTokenValidation.fallbackComponents.cgColor
         }
         return color
     }
