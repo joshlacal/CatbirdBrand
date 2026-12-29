@@ -122,7 +122,9 @@ private struct InvalidCustomSurfaceScheme: SurfaceScheme {
     let expectedFallbackColor = SRGBComponents(red: 0, green: 0, blue: 0, opacity: 0).swiftUIColor
     let recorder = InvalidHexRecorder()
 
-    ColorTokenValidation.$onInvalidTokenHex.withValue({ recorder.record($0) }) {
+    let recordInvalidHex: @Sendable (String) -> Void = { recorder.record($0) }
+
+    ColorTokenValidation.$onInvalidTokenHex.withValue(recordInvalidHex) {
         let customScheme: any SurfaceScheme = InvalidCustomSurfaceScheme()
         #expect(customScheme.backgroundColor == expectedFallbackColor)
         #expect(customScheme.surfaceColor == expectedFallbackColor)
@@ -207,7 +209,8 @@ private struct InvalidCustomSurfaceScheme: SurfaceScheme {
     #expect(messages.contains(where: { $0.contains("not-a-color") }))
 
     let validRecorder = InvalidHexRecorder()
-    ColorTokenValidation.$onInvalidTokenHex.withValue({ validRecorder.record($0) }) {
+    let recordValidCheck: @Sendable (String) -> Void = { validRecorder.record($0) }
+    ColorTokenValidation.$onInvalidTokenHex.withValue(recordValidCheck) {
         #expect(Brand.color.catbird.accentLightColor == Color(brandHex: "#5192FF"))
         expectCGColor(
             Brand.color.catbird.accentLightCGColor,

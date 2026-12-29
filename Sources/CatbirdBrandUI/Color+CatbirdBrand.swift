@@ -61,7 +61,7 @@ internal enum ColorTokenValidation {
     internal static let fallbackComponents = SRGBComponents(red: 0, green: 0, blue: 0, opacity: 0)
 
     @TaskLocal
-    internal static var onInvalidTokenHex: (@Sendable (String) -> Void)?
+    internal static var onInvalidTokenHex: (@Sendable (String) -> Void)? = nil
 
     internal static func reportInvalidTokenHex(_ hex: String) {
         let message = "CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'"

@@ -573,7 +573,7 @@ private func mutatingJSON(
             Issue.record("Expected DecodingError.dataCorrupted for '\(invalidHex)'")
         } catch DecodingError.dataCorrupted(let context) {
             #expect(context.codingPath.map(\.stringValue) == ["color", "catbird", "accentLight"])
-            #expect(context.debugDescription.contains(invalidHex))
+            #expect(context.debugDescription.contains("'\(invalidHex)'"))
         } catch {
             Issue.record("Expected DecodingError.dataCorrupted, got \(error)")
         }
