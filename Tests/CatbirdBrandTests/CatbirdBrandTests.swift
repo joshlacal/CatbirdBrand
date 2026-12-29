@@ -560,3 +560,127 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
         }
     }
 }
+
+private func mutatingJSON(
+    _ root: [String: Any],
+    path: [String],
+    value: Any
+) throws -> [String: Any] {
+    guard let key = path.first else {
+        return root
+    }
+    var updated = root
+    if path.count == 1 {
+        updated[key] = value
+        return updated
+    }
+    let child = try #require(root[key] as? [String: Any])
+    updated[key] = try mutatingJSON(child, path: Array(path.dropFirst()), value: value)
+    return updated
+}
+
+@Test func snapshotRejectsMalformedHexColorTokens() throws {
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+
+    let malformedHexValues = [
+        "",
+        "#",
+        "#FFF",
+        "#12345",
+        "#1234567",
+        "#12345678",
+        "##5192FF",
+        "#GGGGGG",
+        "+12345",
+        "-12345",
+        "not-a-color",
+    ]
+
+    for invalidHex in malformedHexValues {
+        let mutated = try mutatingJSON(
+            baseRoot,
+            path: ["color", "catbird", "accentLight"],
+            value: invalidHex
+        )
+        let data = try JSONSerialization.data(withJSONObject: mutated)
+        do {
+            _ = try Brand.decodeSnapshot(from: data)
+            Issue.record("Expected DecodingError.dataCorrupted for '\(invalidHex)'")
+        } catch DecodingError.dataCorrupted(let context) {
+            #expect(context.codingPath.map(\.stringValue) == ["color", "catbird", "accentLight"])
+            #expect(context.debugDescription.contains("'\(invalidHex)'"))
+        } catch {
+            Issue.record("Expected DecodingError.dataCorrupted, got \(error)")
+        }
+    }
+
+    let colorTokenPaths: [[String]] = [
+        ["color", "catbird", "accentLight"],
+        ["color", "twilight", "accentDark"],
+        ["color", "lavender", "accentText"],
+        ["color", "sunrise", "accentTextDark"],
+        ["color", "aurora", "gradientPartner"],
+        ["color", "dusk", "onAccent", "light"],
+        ["color", "midnight", "onAccent", "dark"],
+        ["color", "all", "catbird", "accentLight"],
+        ["color", "all", "aurora", "onAccent", "dark"],
+        ["color", "semantic", "success"],
+        ["color", "semantic", "warning"],
+        ["color", "semantic", "danger"],
+        ["color", "semantic", "encryptionShield"],
+        ["color", "border", "light", "subtle"],
+        ["color", "border", "dim", "prominent"],
+        ["color", "border", "trueBlack", "subtle"],
+        ["color", "light", "canvas"],
+        ["color", "light", "card"],
+        ["color", "light", "elevated"],
+        ["color", "light", "grouped"],
+        ["color", "light", "onSurface"],
+        ["color", "light", "onSurfaceVariant"],
+        ["color", "light", "border", "prominent"],
+        ["color", "dim", "background"],
+        ["color", "dim", "surface"],
+        ["color", "dim", "surfaceContainer"],
+        ["color", "dim", "surfaceContainerHigh"],
+        ["color", "dim", "onSurface"],
+        ["color", "dim", "onSurfaceVariant"],
+        ["color", "dim", "border", "subtle"],
+        ["color", "trueBlack", "background"],
+        ["color", "trueBlack", "onSurface"],
+        ["color", "trueBlack", "border", "prominent"],
+    ]
+
+    for path in colorTokenPaths {
+        let invalidHex = "#ZZZZZZ"
+        let mutated = try mutatingJSON(baseRoot, path: path, value: invalidHex)
+        let data = try JSONSerialization.data(withJSONObject: mutated)
+        do {
+            _ = try Brand.decodeSnapshot(from: data)
+            Issue.record(
+                "Expected DecodingError.dataCorrupted at '\(path.joined(separator: "."))'"
+            )
+        } catch DecodingError.dataCorrupted(let context) {
+            #expect(context.codingPath.map(\.stringValue) == path)
+            #expect(context.debugDescription.contains(path.joined(separator: ".")))
+            #expect(context.debugDescription.contains(invalidHex))
+        } catch {
+            Issue.record("Expected DecodingError.dataCorrupted, got \(error)")
+        }
+    }
+}
+
+@Test func snapshotAcceptsValidUnprefixedAndWhitespacePaddedHexTokens() throws {
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+    let mutated = try mutatingJSON(
+        baseRoot,
+        path: ["color", "catbird", "accentLight"],
+        value: "  5192ff \n"
+    )
+    let data = try JSONSerialization.data(withJSONObject: mutated)
+    let decoded = try Brand.decodeSnapshot(from: data)
+    #expect(decoded.color.catbird.accentLight == "  5192ff \n")
+}
