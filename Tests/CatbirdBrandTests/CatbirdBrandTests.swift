@@ -273,6 +273,9 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
             contrastRatio(palette.accentText, on: light.card) >= 4.5,
             "\(name) accentText on light.card")
         #expect(
+            contrastRatio(palette.accentText, on: light.surfaceContainer) >= 4.5,
+            "\(name) accentText on light.surfaceContainer")
+        #expect(
             contrastRatio(palette.onAccent.light, on: palette.accentLight) >= 3.0,
             "\(name) onAccent.light")
         #expect(
@@ -311,6 +314,8 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     // Neutral text & prominent borders
     #expect(contrastRatio(light.onSurface, on: light.card) >= 4.5)
     #expect(contrastRatio(light.onSurfaceVariant, on: light.card) >= 4.5)
+    #expect(contrastRatio(light.onSurface, on: light.surfaceContainer) >= 4.5)
+    #expect(contrastRatio(light.onSurfaceVariant, on: light.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurfaceVariant, on: dim.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainerHigh) >= 4.5)
@@ -321,6 +326,7 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(contrastRatio(black.onSurfaceVariant, on: black.surfaceContainerHigh) >= 4.5)
 
     #expect(contrastRatio(light.border.prominent, on: light.card) >= 3.0)
+    #expect(contrastRatio(light.border.prominent, on: light.surfaceContainer) >= 3.0)
     #expect(contrastRatio(dim.border.prominent, on: dim.surfaceContainer) >= 3.0)
     #expect(contrastRatio(black.border.prominent, on: black.surfaceContainer) >= 3.0)
 }
@@ -391,10 +397,14 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 
 @Test func surfaceSchemeProtocolUnifiesLightDimAndTrueBlackModes() {
     let lightScheme: any SurfaceScheme = Brand.color.scheme(for: .light)
+    #expect(lightScheme.background == Brand.color.light.canvas)
+    #expect(lightScheme.surface == Brand.color.light.card)
+    #expect(lightScheme.surfaceContainer == Brand.color.light.grouped)
+    #expect(lightScheme.surfaceContainerHigh == Brand.color.light.elevated)
     #expect(lightScheme.background == "#FFFFFF")
     #expect(lightScheme.surface == "#F2F2F7")
-    #expect(lightScheme.surfaceContainer == "#FFFFFF")
-    #expect(lightScheme.surfaceContainerHigh == "#F2F2F7")
+    #expect(lightScheme.surfaceContainer == "#F2F2F7")
+    #expect(lightScheme.surfaceContainerHigh == "#FFFFFF")
     #expect(lightScheme.onSurface == "#111318")
     #expect(lightScheme.onSurfaceVariant == "#5C5F66")
     #expect(lightScheme.border == Brand.color.border(for: .light))
@@ -424,6 +434,33 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(trueBlackScheme.border.prominent == "#636366")
 
     #expect(ThemeMode.allCases == [.light, .dim, .trueBlack])
+}
+
+@Test func darkModesHaveFourDistinctStrictlyMonotonicSurfaceTiers() {
+    // Light mode currently shares #FFFFFF (canvas/elevated) and #F2F2F7 (card/grouped) in
+    // tokens.json; expand this loop to ThemeMode.allCases once four distinct monotonic Light
+    // Mode tokens are authored in docs/brand/tokens/Color.pkl and regenerated via gen-all.sh.
+    for mode in [ThemeMode.dim, ThemeMode.trueBlack] {
+        let scheme = Brand.color.scheme(for: mode)
+        let tiers = [
+            scheme.background,
+            scheme.surface,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+        ]
+        #expect(
+            Set(tiers).count == 4,
+            "\(mode.rawValue) should define 4 distinct surface hex values, got \(tiers)"
+        )
+
+        let luminances = tiers.map { relativeLuminance(hex: $0) }
+        let isStrictlyIncreasing = zip(luminances, luminances.dropFirst()).allSatisfy { $0 < $1 }
+        let isStrictlyDecreasing = zip(luminances, luminances.dropFirst()).allSatisfy { $0 > $1 }
+        #expect(
+            isStrictlyIncreasing || isStrictlyDecreasing,
+            "\(mode.rawValue) surface luminances must be strictly monotonic: \(luminances)"
+        )
+    }
 }
 
 // MARK: - Snapshot Decoding Tests
