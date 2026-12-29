@@ -62,6 +62,13 @@ public struct SRGBComponents: Hashable, Sendable {
         Color(.sRGB, red: red, green: green, blue: blue, opacity: opacity)
     }
 
+    private static let sRGBColorSpace: CGColorSpace = {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            preconditionFailure("CatbirdBrandUI: sRGB CGColorSpace unavailable")
+        }
+        return space
+    }()
+
     /// Converts these sRGB components into a `CGColor` in the sRGB color space.
     public var cgColor: CGColor {
         let components = (CGFloat(red), CGFloat(green), CGFloat(blue), CGFloat(opacity))
@@ -75,9 +82,6 @@ public struct SRGBComponents: Hashable, Sendable {
         }
         return color
     }
-
-    private static let sRGBColorSpace: CGColorSpace =
-        CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
 
     private static func isASCIIWhitespace(_ byte: UInt8) -> Bool {
         byte == 0x20 || (byte >= 0x09 && byte <= 0x0D)

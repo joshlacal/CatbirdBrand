@@ -1,5 +1,3 @@
-import Foundation
-
 /// Theme mode selector corresponding to Catbird's Light, Dim, and True Black surface schemes.
 public enum ThemeMode: String, CaseIterable, Hashable, Sendable, Codable {
     case light

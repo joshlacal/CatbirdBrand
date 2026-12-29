@@ -52,9 +52,8 @@ extension catbird_Motion.Binding {
             return nil
         case "crossfade":
             return reduceMotionDuration > 0 ? .easeInOut(duration: reduceMotionDuration) : nil
-        case "linear":
-            return reduceMotionDuration > 0 ? .linear(duration: reduceMotionDuration) : nil
         default:
+            // Covers "linear" and any unrecognized fallback value.
             return reduceMotionDuration > 0 ? .linear(duration: reduceMotionDuration) : nil
         }
     }
