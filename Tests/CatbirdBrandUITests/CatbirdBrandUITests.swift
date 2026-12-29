@@ -275,3 +275,223 @@ private func expectCGColor(
     #expect(unknown.materialKind == nil)
     let _: Material = unknown.swiftUIMaterial
 }
+
+// MARK: - Palette Gradient Tests
+
+@Test func paletteBrandGradientPairsDistinctAccentLightAndGradientPartnerAcrossAllPalettes() {
+    #expect(Brand.color.all.count == 7)
+
+    for (name, palette) in Brand.color.all {
+        let stops = palette.brandGradientColors
+        #expect(stops.count == 2, "Expected 2 gradient stops for palette '\(name)'")
+        #expect(stops[0] == palette.accentLightColor)
+        #expect(stops[1] == palette.gradientPartnerColor)
+        #expect(
+            stops[0] != stops[1],
+            "Expected distinct gradient stops for palette '\(name)' so dark mode never renders flat"
+        )
+
+        let cgStops = palette.brandGradientCGColors
+        #expect(cgStops.count == 2)
+        #expect(cgStops[0].components != cgStops[1].components)
+
+        // Verify LinearGradient resolves cleanly for every palette
+        let _: LinearGradient = palette.brandGradient
+    }
+}
+
+// MARK: - Environment-Aware Motion Modifier Tests
+
+@MainActor
+@Test func brandMotionModifierConstructsAndAttachesCleanly() {
+    let modifier = BrandMotionModifier(binding: Brand.motion.enter, value: true)
+    #expect(modifier.binding == Brand.motion.enter)
+    #expect(modifier.value == true)
+
+    _ = Color.clear.brandAnimation(Brand.motion.enter, value: false)
+    _ = Color.clear.brandAnimation(Brand.motion.gesture, value: 0)
+}
+
+// MARK: - Typography Tests
+
+@Test func typeRolesMapWeightsWidthsAndTrackingAccurately() {
+    let body = Brand.type.body
+    #expect(body.minSizePt == 15)
+    #expect(body.maxSizePt == 17)
+    #expect(body.fontWeight == .regular)
+    #expect(body.fontWidth == .standard)
+    #expect(body.trackingPt == 0)
+
+    let caption = Brand.type.caption
+    #expect(caption.minSizePt == 11)
+    #expect(caption.maxSizePt == 13)
+    #expect(caption.fontWeight == .medium)
+    #expect(caption.fontWidth == .standard)
+    #expect(caption.trackingPt == 0)
+
+    let title = Brand.type.title
+    #expect(title.minSizePt == 17)
+    #expect(title.maxSizePt == 20)
+    #expect(title.fontWeight == .semibold)
+    #expect(title.fontWidth == .standard)
+    #expect(title.trackingPt == 0)
+
+    let headline = Brand.type.headline
+    #expect(headline.minSizePt == 22)
+    #expect(headline.maxSizePt == 28)
+    #expect(headline.fontWeight == .bold)
+    #expect(headline.fontWidth == .standard)
+    #expect(headline.trackingPt == 0)
+
+    let display = Brand.type.display
+    #expect(display.minSizePt == 34)
+    #expect(display.maxSizePt == 40)
+    #expect(display.fontWeight == .heavy)
+    #expect(display.fontWidth == .expanded)
+    #expect(abs(display.trackingPt - (-0.8)) < 1e-6)
+    #expect(abs(display.trackingPt(at: 34) - (-0.68)) < 1e-6)
+
+    let wordmark = Brand.type.wordmark
+    #expect(wordmark.minSizePt == 34)
+    #expect(wordmark.maxSizePt == 40)
+    #expect(wordmark.fontWeight == .black)
+    #expect(wordmark.fontWidth == .expanded)
+    #expect(abs(wordmark.trackingPt - (-0.8)) < 1e-6)
+
+    // Verify Font builder returns expected Font for default and custom sizes
+    #expect(
+        body.font() == Font.system(size: 17, weight: .regular, design: .default).width(.standard))
+    #expect(
+        display.font(size: 34)
+            == Font.system(size: 34, weight: .heavy, design: .default).width(.expanded))
+    #expect(
+        wordmark.font(design: .rounded)
+            == Font.system(size: 40, weight: .black, design: .rounded).width(.expanded))
+}
+
+@Test func typeRoleMapsFullCSSWeightAndWidthRanges() {
+    let lightCompressed = catbird_Type.Role(
+        minSize: 12,
+        maxSize: 14,
+        weight: 300,
+        widthPercent: 75,
+        trackingEm: 0.01,
+        useDisplayFont: false
+    )
+    #expect(lightCompressed.fontWeight == .light)
+    #expect(lightCompressed.fontWidth == .compressed)
+    #expect(abs(lightCompressed.trackingPt - 0.14) < 1e-6)
+
+    let thinCondensed = catbird_Type.Role(
+        minSize: 12,
+        maxSize: 14,
+        weight: 200,
+        widthPercent: 85,
+        trackingEm: 0.0,
+        useDisplayFont: false
+    )
+    #expect(thinCondensed.fontWeight == .thin)
+    #expect(thinCondensed.fontWidth == .condensed)
+
+    let ultraLight = catbird_Type.Role(
+        minSize: 12,
+        maxSize: 14,
+        weight: 100,
+        widthPercent: 100,
+        trackingEm: 0.0,
+        useDisplayFont: false
+    )
+    #expect(ultraLight.fontWeight == .ultraLight)
+    #expect(ultraLight.fontWidth == .standard)
+}
+
+@MainActor
+@Test func brandTypographyModifierConstructsAndAttachesCleanly() {
+    let modifier = BrandTypographyModifier(role: Brand.type.display, size: 36, design: .default)
+    #expect(modifier.role == Brand.type.display)
+    #expect(modifier.size == 36)
+    #expect(modifier.design == .default)
+
+    _ = Text("Catbird").brandTypography(Brand.type.wordmark)
+    _ = Text("Body").brandTypography(Brand.type.body, size: 15)
+}
+
+// MARK: - Radius Shape Tests
+
+@Test func radiusAccessorsAndContinuousShapesMatchTokens() {
+    let radius = Brand.radius
+
+    #expect(radius.xsPt == 4)
+    #expect(radius.smPt == 8)
+    #expect(radius.mdPt == 12)
+    #expect(radius.lgPt == 16)
+    #expect(radius.xlPt == 24)
+
+    let expectedShapes: [(RoundedRectangle, CGFloat)] = [
+        (radius.xsShape, 4),
+        (radius.smShape, 8),
+        (radius.mdShape, 12),
+        (radius.lgShape, 16),
+        (radius.xlShape, 24),
+        (radius.roundedRectangle(20), 20),
+    ]
+
+    for (shape, expectedPt) in expectedShapes {
+        #expect(shape.cornerSize == CGSize(width: expectedPt, height: expectedPt))
+        #expect(shape.style == .continuous)
+    }
+
+    #expect(radius.pillShape.style == .continuous)
+    #expect(radius.fullShape.style == .continuous)
+}
+
+// MARK: - Control Height, Avatar Size & Hit Target Tests
+
+@Test func controlHeightAndAvatarSizeCGFloatAccessorsMatchTokens() {
+    let height = Brand.control.height
+    #expect(height.smPt == 32)
+    #expect(height.mdPt == 40)
+    #expect(height.lgPt == 48)
+    #expect(height.minHitTargetPt == 44)
+
+    let avatar = Brand.control.avatar
+    #expect(avatar.xsPt == 24)
+    #expect(avatar.smPt == 32)
+    #expect(avatar.mdPt == 40)
+    #expect(avatar.lgPt == 48)
+    #expect(avatar.xlPt == 64)
+    #expect(avatar.xxlPt == 96)
+}
+
+@MainActor
+@Test func brandMinHitTargetModifierDefaultsTo44PtAndPreservesCustomSize() {
+    let defaultModifier = BrandMinHitTargetModifier()
+    #expect(defaultModifier.minSize == 44)
+
+    let customModifier = BrandMinHitTargetModifier(minSize: 48)
+    #expect(customModifier.minSize == 48)
+
+    _ = Text("Follow")
+        .frame(height: Brand.control.height.smPt)
+        .brandMinHitTarget()
+    _ = Text("Large")
+        .frame(height: Brand.control.height.lgPt)
+        .brandMinHitTarget(minSize: Brand.control.height.lgPt)
+}
+
+// MARK: - Spacing Tests
+
+@Test func spaceCGFloatAccessorsMatchAllElevenTokens() {
+    let space = Brand.space
+    #expect(space.finePt == 2)
+    #expect(space.s1Pt == 4)
+    #expect(space.s2Pt == 8)
+    #expect(space.s3Pt == 12)
+    #expect(space.s4Pt == 16)
+    #expect(space.s5Pt == 20)
+    #expect(space.s6Pt == 24)
+    #expect(space.s8Pt == 32)
+    #expect(space.s10Pt == 40)
+    #expect(space.s12Pt == 48)
+    #expect(space.s16Pt == 64)
+}

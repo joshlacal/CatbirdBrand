@@ -23,7 +23,7 @@ dependencies: [
 - `Sources/CatbirdBrand/Brand.swift` — thin public API: `Brand.color`, `Brand.type`, `Brand.space`, `Brand.radius`, `Brand.control`, `Brand.motion`, `Brand.material`. Values are lazily decoded from the bundled JSON at first access.
 - `Sources/CatbirdBrand/SurfaceScheme.swift` — Foundation-only `SurfaceScheme` protocol and `ThemeMode` lookup (`Brand.color.scheme(for:)`) unifying `LightScheme` and `DarkScheme`.
 - `Sources/CatbirdBrand/MeasureResolution.swift` — Foundation-only 4pt-rounded reading column width resolver (`MeasureSpec.resolvedWidthPt(bodyPt:lineSpacingMultiplier:)` and `Measure.resolvedWidthPt(for:bodyPt:lineSpacingMultiplier:)`).
-- `Sources/CatbirdBrandUI/` — optional `CatbirdBrandUI` library product providing typed `SwiftUI.Color`, `CGColor`, `SwiftUI.Animation` (with Reduce Motion fallbacks), and `SwiftUI.Material` bindings.
+- `Sources/CatbirdBrandUI/` — optional `CatbirdBrandUI` library product providing typed SwiftUI & CoreGraphics bindings across all 7 token modules: `SwiftUI.Color`, `CGColor`, and 135° `LinearGradient`; `CGFloat` spacing, control heights, and avatar sizes with a 44pt hit-target `View` modifier; continuous `RoundedRectangle` and `Capsule` radius shapes; `SwiftUI.Font` typography roles; environment-aware `SwiftUI.Animation` (with automatic Reduce Motion fallbacks); and `SwiftUI.Material`.
 - `Scripts/generate.sh` — regenerates both the Swift types and the JSON snapshot from the source-of-truth Pkl modules. Supports `CATBIRD_BRAND_TOKENS_DIR` for isolated workspace regeneration.
 
 ## Usage
@@ -49,12 +49,32 @@ let feedWidth = Brand.type.measure.feed.resolvedWidthPt(bodyPt: 17.0) // 596
 ```swift
 import CatbirdBrand
 import CatbirdBrandUI
+import SwiftUI
 
 let scheme = Brand.color.scheme(for: .dim)
 let background = scheme.backgroundColor                  // SwiftUI.Color
 let accent = Brand.color.catbird.accentColor(for: .dim)  // SwiftUI.Color
-let enter = Brand.motion.enter.animation(reduceMotion: false)
+let gradient = Brand.color.catbird.brandGradient         // 135° LinearGradient
 let glass = Brand.material.regular.swiftUIMaterial       // .regularMaterial
+
+struct BrandCard: View {
+    @State private var isExpanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Brand.space.s3Pt) {
+            Text("Catbird")
+                .brandTypography(Brand.type.display)
+            Button("Toggle") { isExpanded.toggle() }
+                .frame(height: Brand.control.height.smPt)
+                .padding(.horizontal, Brand.space.s4Pt)
+                .background(gradient, in: Brand.radius.pillShape)
+                .brandMinHitTarget()
+        }
+        .padding(Brand.space.s4Pt)
+        .background(glass, in: Brand.radius.mdShape)
+        .brandAnimation(Brand.motion.enter, value: isExpanded)
+    }
+}
 ```
 
 ## Regenerate and verify the tokens
