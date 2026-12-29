@@ -198,6 +198,22 @@ private enum BrandColorCache {
     }()
 }
 
+internal enum ColorTokenValidation {
+    internal static let fallbackComponents = SRGBComponents(red: 0, green: 0, blue: 0, opacity: 0)
+
+    @TaskLocal
+    internal static var onInvalidTokenHex: (@Sendable (String) -> Void)? = nil
+
+    internal static func reportInvalidTokenHex(_ hex: String) {
+        let message = "CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'"
+        if let handler = onInvalidTokenHex {
+            handler(message)
+        } else {
+            assertionFailure(message)
+        }
+    }
+}
+
 extension Color {
     /// Creates an sRGB `SwiftUI.Color` from a 6-digit hex string (e.g. `"#5192FF"` or `"5192FF"`).
     ///
@@ -214,7 +230,8 @@ extension Color {
             return cached.swiftUIColor
         }
         guard let color = Color(brandHex: hex) else {
-            preconditionFailure("CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'")
+            ColorTokenValidation.reportInvalidTokenHex(hex)
+            return ColorTokenValidation.fallbackComponents.swiftUIColor
         }
         return color
     }
@@ -233,7 +250,8 @@ extension CGColor {
             return cached.cgColor
         }
         guard let color = CGColor.brandHex(hex) else {
-            preconditionFailure("CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'")
+            ColorTokenValidation.reportInvalidTokenHex(hex)
+            return ColorTokenValidation.fallbackComponents.cgColor
         }
         return color
     }
@@ -332,6 +350,34 @@ extension catbird_Color.Palette {
     /// Returns the foreground ink `CGColor` on top of this palette's accent fill for the given `ThemeMode`.
     public func onAccentCGColor(for mode: ThemeMode) -> CGColor {
         onAccent.cgColor(for: mode)
+    }
+
+    /// The two canonical stops (`accentLightColor` to `gradientPartnerColor`) for this palette's
+    /// brand gradient.
+    ///
+    /// Always pairs `accentLightColor` with `gradientPartnerColor` across light and dark modes
+    /// so palettes where `accentDark == gradientPartner` never collapse into a flat fill.
+    public var brandGradientColors: [Color] {
+        [accentLightColor, gradientPartnerColor]
+    }
+
+    /// The two canonical `CGColor` stops (`accentLightCGColor` to `gradientPartnerCGColor`) for
+    /// this palette's brand gradient.
+    public var brandGradientCGColors: [CGColor] {
+        [accentLightCGColor, gradientPartnerCGColor]
+    }
+
+    /// The canonical 135° (`topLeading` to `bottomTrailing`) brand `LinearGradient`
+    /// pairing `accentLightColor` to `gradientPartnerColor`.
+    ///
+    /// Remains constant across Light, Dim, and True Black modes so every palette renders two
+    /// distinct gradient stops in all color schemes.
+    public var brandGradient: LinearGradient {
+        LinearGradient(
+            colors: brandGradientColors,
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
     }
 }
 

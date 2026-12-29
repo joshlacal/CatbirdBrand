@@ -273,6 +273,9 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
             contrastRatio(palette.accentText, on: light.card) >= 4.5,
             "\(name) accentText on light.card")
         #expect(
+            contrastRatio(palette.accentText, on: light.surfaceContainer) >= 4.5,
+            "\(name) accentText on light.surfaceContainer")
+        #expect(
             contrastRatio(palette.onAccent.light, on: palette.accentLight) >= 3.0,
             "\(name) onAccent.light")
         #expect(
@@ -311,6 +314,8 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     // Neutral text & prominent borders
     #expect(contrastRatio(light.onSurface, on: light.card) >= 4.5)
     #expect(contrastRatio(light.onSurfaceVariant, on: light.card) >= 4.5)
+    #expect(contrastRatio(light.onSurface, on: light.surfaceContainer) >= 4.5)
+    #expect(contrastRatio(light.onSurfaceVariant, on: light.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurfaceVariant, on: dim.surfaceContainer) >= 4.5)
     #expect(contrastRatio(dim.onSurface, on: dim.surfaceContainerHigh) >= 4.5)
@@ -321,6 +326,7 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(contrastRatio(black.onSurfaceVariant, on: black.surfaceContainerHigh) >= 4.5)
 
     #expect(contrastRatio(light.border.prominent, on: light.card) >= 3.0)
+    #expect(contrastRatio(light.border.prominent, on: light.surfaceContainer) >= 3.0)
     #expect(contrastRatio(dim.border.prominent, on: dim.surfaceContainer) >= 3.0)
     #expect(contrastRatio(black.border.prominent, on: black.surfaceContainer) >= 3.0)
 }
@@ -391,10 +397,14 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 
 @Test func surfaceSchemeProtocolUnifiesLightDimAndTrueBlackModes() {
     let lightScheme: any SurfaceScheme = Brand.color.scheme(for: .light)
+    #expect(lightScheme.background == Brand.color.light.canvas)
+    #expect(lightScheme.surface == Brand.color.light.card)
+    #expect(lightScheme.surfaceContainer == Brand.color.light.grouped)
+    #expect(lightScheme.surfaceContainerHigh == Brand.color.light.elevated)
     #expect(lightScheme.background == "#FFFFFF")
     #expect(lightScheme.surface == "#F2F2F7")
-    #expect(lightScheme.surfaceContainer == "#FFFFFF")
-    #expect(lightScheme.surfaceContainerHigh == "#F2F2F7")
+    #expect(lightScheme.surfaceContainer == "#F2F2F7")
+    #expect(lightScheme.surfaceContainerHigh == "#FFFFFF")
     #expect(lightScheme.onSurface == "#111318")
     #expect(lightScheme.onSurfaceVariant == "#5C5F66")
     #expect(lightScheme.border == Brand.color.border(for: .light))
@@ -443,8 +453,8 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(light == ResolvedSurfaceScheme(Brand.color.light))
     #expect(light.background == Brand.color.light.canvas)
     #expect(light.surface == Brand.color.light.card)
-    #expect(light.surfaceContainer == Brand.color.light.elevated)
-    #expect(light.surfaceContainerHigh == Brand.color.light.grouped)
+    #expect(light.surfaceContainer == Brand.color.light.grouped)
+    #expect(light.surfaceContainerHigh == Brand.color.light.elevated)
     #expect(light.onSurface == Brand.color.light.onSurface)
     #expect(light.onSurfaceVariant == Brand.color.light.onSurfaceVariant)
     #expect(light.border == Brand.color.light.border)
@@ -472,8 +482,8 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     let manualLight = ResolvedSurfaceScheme(
         background: Brand.color.light.canvas,
         surface: Brand.color.light.card,
-        surfaceContainer: Brand.color.light.elevated,
-        surfaceContainerHigh: Brand.color.light.grouped,
+        surfaceContainer: Brand.color.light.grouped,
+        surfaceContainerHigh: Brand.color.light.elevated,
         onSurface: Brand.color.light.onSurface,
         onSurfaceVariant: Brand.color.light.onSurfaceVariant,
         border: Brand.color.light.border
@@ -482,6 +492,33 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
 
     let uniqueSchemes: Set<ResolvedSurfaceScheme> = [light, dim, trueBlack, manualLight]
     #expect(uniqueSchemes.count == 3)
+}
+
+@Test func darkModesHaveFourDistinctStrictlyMonotonicSurfaceTiers() {
+    // Light mode currently shares #FFFFFF (canvas/elevated) and #F2F2F7 (card/grouped) in
+    // tokens.json; expand this loop to ThemeMode.allCases once four distinct monotonic Light
+    // Mode tokens are authored in docs/brand/tokens/Color.pkl and regenerated via gen-all.sh.
+    for mode in [ThemeMode.dim, ThemeMode.trueBlack] {
+        let scheme = Brand.color.scheme(for: mode)
+        let tiers = [
+            scheme.background,
+            scheme.surface,
+            scheme.surfaceContainer,
+            scheme.surfaceContainerHigh,
+        ]
+        #expect(
+            Set(tiers).count == 4,
+            "\(mode.rawValue) should define 4 distinct surface hex values, got \(tiers)"
+        )
+
+        let luminances = tiers.map { relativeLuminance(hex: $0) }
+        let isStrictlyIncreasing = zip(luminances, luminances.dropFirst()).allSatisfy { $0 < $1 }
+        let isStrictlyDecreasing = zip(luminances, luminances.dropFirst()).allSatisfy { $0 > $1 }
+        #expect(
+            isStrictlyIncreasing || isStrictlyDecreasing,
+            "\(mode.rawValue) surface luminances must be strictly monotonic: \(luminances)"
+        )
+    }
 }
 
 // MARK: - Snapshot Decoding Tests
@@ -580,4 +617,128 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
             _ = try Brand.decodeSnapshot(from: malformedData)
         }
     }
+}
+
+private func mutatingJSON(
+    _ root: [String: Any],
+    path: [String],
+    value: Any
+) throws -> [String: Any] {
+    guard let key = path.first else {
+        return root
+    }
+    var updated = root
+    if path.count == 1 {
+        updated[key] = value
+        return updated
+    }
+    let child = try #require(root[key] as? [String: Any])
+    updated[key] = try mutatingJSON(child, path: Array(path.dropFirst()), value: value)
+    return updated
+}
+
+@Test func snapshotRejectsMalformedHexColorTokens() throws {
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+
+    let malformedHexValues = [
+        "",
+        "#",
+        "#FFF",
+        "#12345",
+        "#1234567",
+        "#12345678",
+        "##5192FF",
+        "#GGGGGG",
+        "+12345",
+        "-12345",
+        "not-a-color",
+    ]
+
+    for invalidHex in malformedHexValues {
+        let mutated = try mutatingJSON(
+            baseRoot,
+            path: ["color", "catbird", "accentLight"],
+            value: invalidHex
+        )
+        let data = try JSONSerialization.data(withJSONObject: mutated)
+        do {
+            _ = try Brand.decodeSnapshot(from: data)
+            Issue.record("Expected DecodingError.dataCorrupted for '\(invalidHex)'")
+        } catch DecodingError.dataCorrupted(let context) {
+            #expect(context.codingPath.map(\.stringValue) == ["color", "catbird", "accentLight"])
+            #expect(context.debugDescription.contains("'\(invalidHex)'"))
+        } catch {
+            Issue.record("Expected DecodingError.dataCorrupted, got \(error)")
+        }
+    }
+
+    let colorTokenPaths: [[String]] = [
+        ["color", "catbird", "accentLight"],
+        ["color", "twilight", "accentDark"],
+        ["color", "lavender", "accentText"],
+        ["color", "sunrise", "accentTextDark"],
+        ["color", "aurora", "gradientPartner"],
+        ["color", "dusk", "onAccent", "light"],
+        ["color", "midnight", "onAccent", "dark"],
+        ["color", "all", "catbird", "accentLight"],
+        ["color", "all", "aurora", "onAccent", "dark"],
+        ["color", "semantic", "success"],
+        ["color", "semantic", "warning"],
+        ["color", "semantic", "danger"],
+        ["color", "semantic", "encryptionShield"],
+        ["color", "border", "light", "subtle"],
+        ["color", "border", "dim", "prominent"],
+        ["color", "border", "trueBlack", "subtle"],
+        ["color", "light", "canvas"],
+        ["color", "light", "card"],
+        ["color", "light", "elevated"],
+        ["color", "light", "grouped"],
+        ["color", "light", "onSurface"],
+        ["color", "light", "onSurfaceVariant"],
+        ["color", "light", "border", "prominent"],
+        ["color", "dim", "background"],
+        ["color", "dim", "surface"],
+        ["color", "dim", "surfaceContainer"],
+        ["color", "dim", "surfaceContainerHigh"],
+        ["color", "dim", "onSurface"],
+        ["color", "dim", "onSurfaceVariant"],
+        ["color", "dim", "border", "subtle"],
+        ["color", "trueBlack", "background"],
+        ["color", "trueBlack", "onSurface"],
+        ["color", "trueBlack", "border", "prominent"],
+    ]
+
+    for path in colorTokenPaths {
+        let invalidHex = "#ZZZZZZ"
+        let mutated = try mutatingJSON(baseRoot, path: path, value: invalidHex)
+        let data = try JSONSerialization.data(withJSONObject: mutated)
+        do {
+            _ = try Brand.decodeSnapshot(from: data)
+            Issue.record(
+                "Expected DecodingError.dataCorrupted at '\(path.joined(separator: "."))'"
+            )
+        } catch DecodingError.dataCorrupted(let context) {
+            #expect(context.codingPath.map(\.stringValue) == path)
+            #expect(context.debugDescription.contains(path.joined(separator: ".")))
+            #expect(context.debugDescription.contains(invalidHex))
+        } catch {
+            Issue.record("Expected DecodingError.dataCorrupted, got \(error)")
+        }
+    }
+}
+
+@Test func snapshotAcceptsValidUnprefixedAndWhitespacePaddedHexTokens() throws {
+    let baseRoot = try #require(
+        try JSONSerialization.jsonObject(with: Brand.tokensData) as? [String: Any]
+    )
+    let mutated = try mutatingJSON(
+        baseRoot,
+        path: ["color", "catbird", "accentLight"],
+        value: "  5192ff \n"
+    )
+    let data = try JSONSerialization.data(withJSONObject: mutated)
+    let decoded = try Brand.decodeSnapshot(from: data)
+    #expect(decoded.color.catbird.accentLight == "  5192ff \n")
 }

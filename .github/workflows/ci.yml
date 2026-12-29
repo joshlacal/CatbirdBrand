@@ -26,7 +26,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -85,14 +85,17 @@ jobs:
           set -euo pipefail
           python3 Scripts/test-strip-pkl-swift.py
 
-      - name: Check regeneration drift when token source directory is available
+      # Canonical Pkl token sources live outside this standalone repo; skip unless
+      # CATBIRD_BRAND_TOKENS_DIR is configured, and fail loudly if configured but missing.
+      - name: Check Pkl regeneration drift
+        if: ${{ vars.CATBIRD_BRAND_TOKENS_DIR != '' }}
         env:
           CATBIRD_BRAND_TOKENS_DIR: ${{ vars.CATBIRD_BRAND_TOKENS_DIR }}
         run: |
           set -euo pipefail
-          if [[ -z "${CATBIRD_BRAND_TOKENS_DIR:-}" || ! -d "$CATBIRD_BRAND_TOKENS_DIR" ]]; then
-            echo "CATBIRD_BRAND_TOKENS_DIR is not available on this runner; skipping full Pkl regeneration."
-            exit 0
+          if [[ ! -d "$CATBIRD_BRAND_TOKENS_DIR" ]]; then
+            echo "error: CATBIRD_BRAND_TOKENS_DIR does not exist on this runner: $CATBIRD_BRAND_TOKENS_DIR" >&2
+            exit 1
           fi
 
           bash Scripts/generate.sh
@@ -104,28 +107,6 @@ jobs:
             exit 1
           fi
 
-  format-lint:
-    name: Format & lint
-    runs-on: macos-15
-    timeout-minutes: 20
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
-        with:
-          persist-credentials: false
-
-      - name: Lint Swift formatting and style
-        run: |
-          set -euo pipefail
-          files=()
-          while IFS= read -r -d '' file; do
-            files+=("$file")
-          done < <(find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/CatbirdBrand/Generated/*' -print0)
-          test "${#files[@]}" -gt 0
-          xcrun swift format lint --strict --configuration .swift-format "${files[@]}"
-
   build-and-test:
     name: Test and build SDKs
     runs-on: macos-15
@@ -134,7 +115,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -146,6 +127,16 @@ jobs:
           echo "DEVELOPER_DIR=$developer_dir" >> "$GITHUB_ENV"
           xcodebuild -version
           xcrun swift --version
+
+      - name: Lint Swift formatting and style
+        run: |
+          set -euo pipefail
+          files=()
+          while IFS= read -r -d '' file; do
+            files+=("$file")
+          done < <(find Package.swift Sources Tests -name '*.swift' ! -path 'Sources/CatbirdBrand/Generated/*' -print0)
+          test "${#files[@]}" -gt 0
+          xcrun swift format lint --strict --configuration .swift-format "${files[@]}"
 
       - name: Test Debug and Release on macOS
         run: |
