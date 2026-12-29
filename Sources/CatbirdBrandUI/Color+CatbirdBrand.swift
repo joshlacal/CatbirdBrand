@@ -21,17 +21,33 @@ public struct SRGBComponents: Hashable, Sendable {
     ///
     /// Returns `nil` if the trimmed string does not contain exactly 6 ASCII hexadecimal digits.
     public init?(hex: String, opacity: Double = 1.0) {
-        let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
-        let digits = trimmed.hasPrefix("#") ? String(trimmed.dropFirst()) : trimmed
-        guard digits.count == 6,
-            digits.unicodeScalars.allSatisfy({ scalar in
-                let v = scalar.value
-                return (v >= 0x30 && v <= 0x39)
-                    || (v >= 0x41 && v <= 0x46)
-                    || (v >= 0x61 && v <= 0x66)
-            }),
-            let value = UInt32(digits, radix: 16)
-        else {
+        let utf8 = hex.utf8
+        var start = utf8.startIndex
+        var end = utf8.endIndex
+
+        while start < end, Self.isASCIIWhitespace(utf8[start]) {
+            utf8.formIndex(after: &start)
+        }
+        while end > start {
+            let prev = utf8.index(before: end)
+            if Self.isASCIIWhitespace(utf8[prev]) {
+                end = prev
+            } else {
+                break
+            }
+        }
+
+        let value: UInt32?
+        if start < end,
+            utf8[start] >= 0x80 || utf8[utf8.index(before: end)] >= 0x80
+        {
+            let trimmed = hex.trimmingCharacters(in: .whitespacesAndNewlines)
+            value = Self.parseHexDigits(trimmed.utf8)
+        } else {
+            value = Self.parseHexDigits(utf8[start..<end])
+        }
+
+        guard let value else {
             return nil
         }
 
@@ -55,12 +71,131 @@ public struct SRGBComponents: Hashable, Sendable {
 
     /// Converts these sRGB components into a `CGColor` in the sRGB color space.
     public var cgColor: CGColor {
-        let components: [CGFloat] = [CGFloat(red), CGFloat(green), CGFloat(blue), CGFloat(opacity)]
-        guard let color = CGColor(colorSpace: Self.sRGBColorSpace, components: components) else {
+        let components = (CGFloat(red), CGFloat(green), CGFloat(blue), CGFloat(opacity))
+        let color = withUnsafePointer(to: components) { pointer in
+            pointer.withMemoryRebound(to: CGFloat.self, capacity: 4) { buffer in
+                CGColor(colorSpace: Self.sRGBColorSpace, components: buffer)
+            }
+        }
+        guard let color else {
             preconditionFailure("CatbirdBrandUI: failed to create sRGB CGColor")
         }
         return color
     }
+
+    private static func isASCIIWhitespace(_ byte: UInt8) -> Bool {
+        byte == 0x20 || (byte >= 0x09 && byte <= 0x0D)
+    }
+
+    private static func parseHexDigits<Bytes: Collection>(_ bytes: Bytes) -> UInt32?
+    where Bytes.Element == UInt8 {
+        var index = bytes.startIndex
+        let end = bytes.endIndex
+
+        if index < end, bytes[index] == 0x23 {
+            bytes.formIndex(after: &index)
+        }
+
+        var value: UInt32 = 0
+        var digitCount = 0
+        while index < end {
+            guard digitCount < 6, let nibble = hexNibble(bytes[index]) else {
+                return nil
+            }
+            value = (value << 4) | nibble
+            digitCount += 1
+            bytes.formIndex(after: &index)
+        }
+
+        return digitCount == 6 ? value : nil
+    }
+
+    private static func hexNibble(_ byte: UInt8) -> UInt32? {
+        switch byte {
+        case 0x30...0x39:
+            return UInt32(byte - 0x30)
+        case 0x41...0x46:
+            return UInt32(byte - 0x41 + 10)
+        case 0x61...0x66:
+            return UInt32(byte - 0x61 + 10)
+        default:
+            return nil
+        }
+    }
+}
+
+private enum BrandColorCache {
+    struct Entry: Sendable {
+        let swiftUIColor: Color
+        let cgColor: CGColor
+    }
+
+    static let entries: [String: Entry] = {
+        var table: [String: Entry] = [:]
+
+        func register(_ hex: String) {
+            guard table[hex] == nil else { return }
+            guard let components = SRGBComponents(hex: hex) else {
+                preconditionFailure("CatbirdBrandUI: invalid 6-digit sRGB hex token '\(hex)'")
+            }
+            table[hex] = Entry(
+                swiftUIColor: components.swiftUIColor,
+                cgColor: components.cgColor
+            )
+        }
+
+        func register(_ palette: catbird_Color.Palette) {
+            register(palette.accentLight)
+            register(palette.accentDark)
+            register(palette.accentText)
+            register(palette.accentTextDark)
+            register(palette.gradientPartner)
+            register(palette.onAccent.light)
+            register(palette.onAccent.dark)
+        }
+
+        func register(_ border: catbird_Color.Border) {
+            register(border.subtle)
+            register(border.prominent)
+        }
+
+        func register(_ scheme: some SurfaceScheme) {
+            register(scheme.background)
+            register(scheme.surface)
+            register(scheme.surfaceContainer)
+            register(scheme.surfaceContainerHigh)
+            register(scheme.onSurface)
+            register(scheme.onSurfaceVariant)
+            register(scheme.border)
+        }
+
+        let color = Brand.color
+        register(color.catbird)
+        register(color.twilight)
+        register(color.lavender)
+        register(color.sunrise)
+        register(color.aurora)
+        register(color.dusk)
+        register(color.midnight)
+        for palette in color.all.values {
+            register(palette)
+        }
+
+        register(color.semantic.success)
+        register(color.semantic.warning)
+        register(color.semantic.danger)
+        register(color.semantic.encryptionShield)
+
+        register(color.border.light)
+        register(color.border.dim)
+        register(color.border.trueBlack)
+
+        register(color.light)
+        register(color.dim)
+        register(color.trueBlack)
+
+        return table
+    }()
 }
 
 internal enum ColorTokenValidation {
@@ -91,6 +226,9 @@ extension Color {
     }
 
     internal static func fromTokenHex(_ hex: String) -> Color {
+        if let cached = BrandColorCache.entries[hex] {
+            return cached.swiftUIColor
+        }
         guard let color = Color(brandHex: hex) else {
             ColorTokenValidation.reportInvalidTokenHex(hex)
             return ColorTokenValidation.fallbackComponents.swiftUIColor
@@ -108,6 +246,9 @@ extension CGColor {
     }
 
     internal static func fromTokenHex(_ hex: String) -> CGColor {
+        if let cached = BrandColorCache.entries[hex] {
+            return cached.cgColor
+        }
         guard let color = CGColor.brandHex(hex) else {
             ColorTokenValidation.reportInvalidTokenHex(hex)
             return ColorTokenValidation.fallbackComponents.cgColor

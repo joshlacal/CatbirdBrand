@@ -436,6 +436,64 @@ private func contrastRatio(_ fg: String, on bg: String) -> Double {
     #expect(ThemeMode.allCases == [.light, .dim, .trueBlack])
 }
 
+@Test func legacySchemeCallerPreservesExistentialSignatureAndConcreteRuntimeTypes() {
+    let legacyLookup: (ThemeMode) -> any SurfaceScheme = Brand.color.scheme(for:)
+
+    let lightScheme = legacyLookup(.light)
+    let dimScheme = legacyLookup(.dim)
+    let trueBlackScheme = legacyLookup(.trueBlack)
+
+    #expect((lightScheme as? catbird_Color.LightScheme) == Brand.color.light)
+    #expect((dimScheme as? catbird_Color.DarkScheme) == Brand.color.dim)
+    #expect((trueBlackScheme as? catbird_Color.DarkScheme) == Brand.color.trueBlack)
+}
+
+@Test func resolvedSurfaceSchemeIsConcreteAndMatchesSourceSchemesAcrossAllModes() {
+    let light: ResolvedSurfaceScheme = Brand.color.resolvedScheme(for: .light)
+    #expect(light == ResolvedSurfaceScheme(Brand.color.light))
+    #expect(light.background == Brand.color.light.canvas)
+    #expect(light.surface == Brand.color.light.card)
+    #expect(light.surfaceContainer == Brand.color.light.grouped)
+    #expect(light.surfaceContainerHigh == Brand.color.light.elevated)
+    #expect(light.onSurface == Brand.color.light.onSurface)
+    #expect(light.onSurfaceVariant == Brand.color.light.onSurfaceVariant)
+    #expect(light.border == Brand.color.light.border)
+
+    let dim: ResolvedSurfaceScheme = Brand.color.resolvedScheme(for: .dim)
+    #expect(dim == ResolvedSurfaceScheme(Brand.color.dim))
+    #expect(dim.background == Brand.color.dim.background)
+    #expect(dim.surface == Brand.color.dim.surface)
+    #expect(dim.surfaceContainer == Brand.color.dim.surfaceContainer)
+    #expect(dim.surfaceContainerHigh == Brand.color.dim.surfaceContainerHigh)
+    #expect(dim.onSurface == Brand.color.dim.onSurface)
+    #expect(dim.onSurfaceVariant == Brand.color.dim.onSurfaceVariant)
+    #expect(dim.border == Brand.color.dim.border)
+
+    let trueBlack: ResolvedSurfaceScheme = Brand.color.resolvedScheme(for: .trueBlack)
+    #expect(trueBlack == ResolvedSurfaceScheme(Brand.color.trueBlack))
+    #expect(trueBlack.background == Brand.color.trueBlack.background)
+    #expect(trueBlack.surface == Brand.color.trueBlack.surface)
+    #expect(trueBlack.surfaceContainer == Brand.color.trueBlack.surfaceContainer)
+    #expect(trueBlack.surfaceContainerHigh == Brand.color.trueBlack.surfaceContainerHigh)
+    #expect(trueBlack.onSurface == Brand.color.trueBlack.onSurface)
+    #expect(trueBlack.onSurfaceVariant == Brand.color.trueBlack.onSurfaceVariant)
+    #expect(trueBlack.border == Brand.color.trueBlack.border)
+
+    let manualLight = ResolvedSurfaceScheme(
+        background: Brand.color.light.canvas,
+        surface: Brand.color.light.card,
+        surfaceContainer: Brand.color.light.grouped,
+        surfaceContainerHigh: Brand.color.light.elevated,
+        onSurface: Brand.color.light.onSurface,
+        onSurfaceVariant: Brand.color.light.onSurfaceVariant,
+        border: Brand.color.light.border
+    )
+    #expect(manualLight == light)
+
+    let uniqueSchemes: Set<ResolvedSurfaceScheme> = [light, dim, trueBlack, manualLight]
+    #expect(uniqueSchemes.count == 3)
+}
+
 @Test func darkModesHaveFourDistinctStrictlyMonotonicSurfaceTiers() {
     // Light mode currently shares #FFFFFF (canvas/elevated) and #F2F2F7 (card/grouped) in
     // tokens.json; expand this loop to ThemeMode.allCases once four distinct monotonic Light

@@ -276,6 +276,155 @@ private func expectCGColor(
     let _: Material = unknown.swiftUIMaterial
 }
 
+@Test func sRGBHexParsingHandlesWhitespacePaddingAndLowercaseHex() {
+    let tabAndCRLF = SRGBComponents(hex: "\t\r\n #a1B2c3 \t\n", opacity: 0.25)
+    #expect(tabAndCRLF?.red == Double(0xA1) / 255.0)
+    #expect(tabAndCRLF?.green == Double(0xB2) / 255.0)
+    #expect(tabAndCRLF?.blue == Double(0xC3) / 255.0)
+    #expect(tabAndCRLF?.opacity == 0.25)
+
+    let paddedNoHash = SRGBComponents(hex: "  deadBE  ")
+    #expect(paddedNoHash?.red == Double(0xDE) / 255.0)
+    #expect(paddedNoHash?.green == Double(0xAD) / 255.0)
+    #expect(paddedNoHash?.blue == Double(0xBE) / 255.0)
+
+    let unicodeWrapped = SRGBComponents(hex: "\u{00A0}#5192FF\u{2003}", opacity: 0.75)
+    #expect(unicodeWrapped?.red == Double(0x51) / 255.0)
+    #expect(unicodeWrapped?.green == Double(0x92) / 255.0)
+    #expect(unicodeWrapped?.blue == 1.0)
+    #expect(unicodeWrapped?.opacity == 0.75)
+
+    let unicodeMixed = SRGBComponents(hex: " \u{2003}\t005EFF\n\u{00A0} ")
+    #expect(unicodeMixed?.red == 0.0)
+    #expect(unicodeMixed?.green == Double(0x5E) / 255.0)
+    #expect(unicodeMixed?.blue == 1.0)
+
+    #expect(Color(brandHex: "\u{00A0}#5192FF\u{2003}") == Color(brandHex: "#5192FF"))
+    if let cg = CGColor.brandHex("\u{00A0}#5192FF\u{2003}") {
+        expectCGColor(cg, red: Double(0x51) / 255.0, green: Double(0x92) / 255.0, blue: 1.0)
+    } else {
+        Issue.record("Expected valid CGColor for Unicode whitespace-padded hex")
+    }
+
+    for malformed in [
+        "   ",
+        "\t\n",
+        "\u{00A0}\u{2003}",
+        "#\u{00A0}5192FF",
+        "#51\u{2003}92FF",
+        "# 5192FF",
+        "#51 92FF",
+        "#5192FF#",
+    ] {
+        #expect(SRGBComponents(hex: malformed) == nil, "Expected nil for '\(malformed)'")
+    }
+}
+
+@Test func bundledTokenCGColorsReuseCachedInstances() {
+    let catbird = Brand.color.catbird
+    #expect(catbird.accentLightCGColor === catbird.accentLightCGColor)
+    #expect(catbird.accentLightCGColor === catbird.accentDarkCGColor)
+    #expect(
+        Brand.color.semantic.successCGColor === Brand.color.semantic.encryptionShieldCGColor)
+    #expect(Brand.color.border(for: .dim).subtleCGColor === Brand.color.dim.border.subtleCGColor)
+    #expect(
+        Brand.color.scheme(for: .light).backgroundCGColor === Brand.color.light.backgroundCGColor)
+    #expect(
+        Brand.color.resolvedScheme(for: .light).backgroundCGColor
+            === Brand.color.light.backgroundCGColor)
+
+    for (_, palette) in Brand.color.all {
+        #expect(palette.accentLightCGColor === palette.accentLightCGColor)
+        #expect(palette.accentDarkCGColor === palette.accentDarkCGColor)
+        #expect(palette.accentTextCGColor === palette.accentTextCGColor)
+        #expect(palette.accentTextDarkCGColor === palette.accentTextDarkCGColor)
+        #expect(palette.gradientPartnerCGColor === palette.gradientPartnerCGColor)
+        #expect(palette.onAccent.lightCGColor === palette.onAccent.lightCGColor)
+        #expect(palette.onAccent.darkCGColor === palette.onAccent.darkCGColor)
+    }
+
+    for mode in ThemeMode.allCases {
+        let legacyScheme = Brand.color.scheme(for: mode)
+        let resolvedScheme = Brand.color.resolvedScheme(for: mode)
+        #expect(legacyScheme.backgroundCGColor === resolvedScheme.backgroundCGColor)
+        #expect(resolvedScheme.backgroundCGColor === resolvedScheme.backgroundCGColor)
+        #expect(resolvedScheme.surfaceCGColor === resolvedScheme.surfaceCGColor)
+        #expect(resolvedScheme.surfaceContainerCGColor === resolvedScheme.surfaceContainerCGColor)
+        #expect(
+            resolvedScheme.surfaceContainerHighCGColor
+                === resolvedScheme.surfaceContainerHighCGColor)
+        #expect(resolvedScheme.onSurfaceCGColor === resolvedScheme.onSurfaceCGColor)
+        #expect(resolvedScheme.onSurfaceVariantCGColor === resolvedScheme.onSurfaceVariantCGColor)
+        #expect(resolvedScheme.border.subtleCGColor === resolvedScheme.border.subtleCGColor)
+        #expect(resolvedScheme.border.prominentCGColor === resolvedScheme.border.prominentCGColor)
+    }
+}
+
+@Test func customNonBundledHexTokensFallBackToParsing() {
+    let customBorder = catbird_Color.Border(subtle: "#123456", prominent: "abcdef")
+    #expect(customBorder.subtleColor == Color(brandHex: "#123456"))
+    #expect(customBorder.prominentColor == Color(brandHex: "#ABCDEF"))
+    expectCGColor(
+        customBorder.subtleCGColor,
+        red: Double(0x12) / 255.0,
+        green: Double(0x34) / 255.0,
+        blue: Double(0x56) / 255.0
+    )
+    expectCGColor(
+        customBorder.prominentCGColor,
+        red: Double(0xAB) / 255.0,
+        green: Double(0xCD) / 255.0,
+        blue: Double(0xEF) / 255.0
+    )
+
+    let customScheme = ResolvedSurfaceScheme(
+        background: "  #789ABC\t\n",
+        surface: "#2468AC",
+        surfaceContainer: "#13579B",
+        surfaceContainerHigh: "#0F1E2D",
+        onSurface: "#FEDCBA",
+        onSurfaceVariant: "#987654",
+        border: customBorder
+    )
+    #expect(customScheme.backgroundColor == Color(brandHex: "#789ABC"))
+    expectCGColor(
+        customScheme.backgroundCGColor,
+        red: Double(0x78) / 255.0,
+        green: Double(0x9A) / 255.0,
+        blue: Double(0xBC) / 255.0
+    )
+}
+
+@Test func materialBindingsSupportWhitespacePaddedInputs() {
+    let cases: [(String, GlassMaterialKind)] = [
+        ("  .ultraThinMaterial \n", .ultraThin),
+        ("\t.thinMaterial", .thin),
+        (".regularMaterial  ", .regular),
+        ("\r\n.thickMaterial\r\n", .thick),
+        (" .ultraThickMaterial ", .ultraThick),
+    ]
+
+    for (rawMaterial, expected) in cases {
+        let binding = catbird_Material.GlassBinding(
+            iosSwiftUIMaterial: rawMaterial,
+            androidElevationDp: 0,
+            androidSurfaceRole: "surface",
+            webBackdropFilter: "none"
+        )
+        #expect(binding.materialKind == expected)
+        let _: Material = binding.swiftUIMaterial
+    }
+
+    let blank = catbird_Material.GlassBinding(
+        iosSwiftUIMaterial: "   \t\n ",
+        androidElevationDp: 0,
+        androidSurfaceRole: "surface",
+        webBackdropFilter: "none"
+    )
+    #expect(blank.materialKind == nil)
+    let _: Material = blank.swiftUIMaterial
+}
+
 // MARK: - Palette Gradient Tests
 
 @Test func paletteBrandGradientPairsDistinctAccentLightAndGradientPartnerAcrossAllPalettes() {

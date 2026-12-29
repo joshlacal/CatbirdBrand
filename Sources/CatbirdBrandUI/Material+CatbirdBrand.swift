@@ -32,7 +32,10 @@ extension catbird_Material.GlassBinding {
     /// The parsed `GlassMaterialKind` corresponding to `iosSwiftUIMaterial`,
     /// or `nil` if `iosSwiftUIMaterial` does not match a known SwiftUI material token.
     public var materialKind: GlassMaterialKind? {
-        GlassMaterialKind(
+        if let direct = GlassMaterialKind(rawValue: iosSwiftUIMaterial) {
+            return direct
+        }
+        return GlassMaterialKind(
             rawValue: iosSwiftUIMaterial.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
