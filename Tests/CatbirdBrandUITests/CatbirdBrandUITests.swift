@@ -1,9 +1,8 @@
 import CatbirdBrand
+import CatbirdBrandUI
 import CoreGraphics
 import SwiftUI
 import Testing
-
-@testable import CatbirdBrandUI
 
 // MARK: - Helper
 

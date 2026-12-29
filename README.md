@@ -123,7 +123,7 @@ git config core.hooksPath .githooks
 To auto-format handwritten files locally using `.swift-format`:
 
 ```bash
-swift format format --in-place Package.swift Sources/CatbirdBrand/Brand.swift Tests
+swift format format --in-place --recursive Package.swift Sources/CatbirdBrand/*.swift Sources/CatbirdBrandUI Tests
 ```
 
 ## License

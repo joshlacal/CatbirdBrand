@@ -1,5 +1,3 @@
-import Foundation
-
 extension catbird_Type.MeasureSpec {
     /// Tight line-spacing multiplier threshold (`<= 0.85` subtracts `lineSpacingEmDelta`).
     public static let tightLineSpacingThreshold: Double = 0.85
