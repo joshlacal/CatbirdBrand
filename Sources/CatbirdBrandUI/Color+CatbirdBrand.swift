@@ -46,11 +46,17 @@ public struct SRGBComponents: Hashable, Sendable {
         Color(.sRGB, red: red, green: green, blue: blue, opacity: opacity)
     }
 
+    private static let sRGBColorSpace: CGColorSpace = {
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else {
+            preconditionFailure("CatbirdBrandUI: sRGB CGColorSpace unavailable")
+        }
+        return space
+    }()
+
     /// Converts these sRGB components into a `CGColor` in the sRGB color space.
     public var cgColor: CGColor {
-        let space = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
         let components: [CGFloat] = [CGFloat(red), CGFloat(green), CGFloat(blue), CGFloat(opacity)]
-        guard let color = CGColor(colorSpace: space, components: components) else {
+        guard let color = CGColor(colorSpace: Self.sRGBColorSpace, components: components) else {
             preconditionFailure("CatbirdBrandUI: failed to create sRGB CGColor")
         }
         return color
