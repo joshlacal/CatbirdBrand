@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Enforce `-Xswiftc -strict-concurrency=complete -Xswiftc -warnings-as-errors` and require non-empty `CHANGELOG.md` notes in the release workflow.
+- Add `CatbirdBrandUI` to `.spi.yml` `documentation_targets`.
+
+## 0.3.0 - 2026-12-28
+
 - **Breaking:** Remove `apple/pkl-swift` from runtime package dependencies and strip `PklSwift` bindings (`PklRegisteredType` conformances, `registeredIdentifier` properties, and `loadFrom(source:)` / `loadFrom(evaluator:source:)` methods) from generated `catbird_*` types so `CatbirdBrand` has zero runtime dependencies. Existing clients that called `loadFrom(...)` can migrate to `Brand.*` or decode JSON snapshots directly with `Foundation.JSONDecoder` (see `README.md` for migration examples).
 - Dual-license the package under MIT OR Apache-2.0.
 - Document token regeneration, workspace `gen-all` synchronization, installation, and `Brand.control` in DocC.
