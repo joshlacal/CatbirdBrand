@@ -4,6 +4,12 @@ import CoreGraphics
 import SwiftUI
 import Testing
 
+#if canImport(AppKit)
+    import AppKit
+#elseif canImport(UIKit) && !os(watchOS)
+    import UIKit
+#endif
+
 // MARK: - Helper
 
 private func expectCGColor(
@@ -627,6 +633,104 @@ private func expectCGColor(
         .frame(height: Brand.control.height.lgPt)
         .brandMinHitTarget(minSize: Brand.control.height.lgPt)
 }
+
+@MainActor
+@Test func brandMinHitTargetButtonStyleDefaultsCustomSizesAndButtonComposition() {
+    let defaultStyle = BrandMinHitTargetButtonStyle()
+    #expect(defaultStyle.minSize == 44)
+    #expect(defaultStyle.minSize == Brand.control.height.minHitTargetPt)
+
+    let customStyle = BrandMinHitTargetButtonStyle(minSize: Brand.control.height.lgPt)
+    #expect(customStyle.minSize == 48)
+
+    let staticDefaultStyle: BrandMinHitTargetButtonStyle = .brandMinHitTarget
+    #expect(staticDefaultStyle.minSize == 44)
+
+    let staticCustomStyle: BrandMinHitTargetButtonStyle = .brandMinHitTarget(minSize: 52)
+    #expect(staticCustomStyle.minSize == 52)
+
+    _ = Button(
+        action: {},
+        label: {
+            Text("Follow")
+                .frame(height: Brand.control.height.smPt)
+        }
+    )
+    .buttonStyle(.brandMinHitTarget)
+
+    _ = Button(
+        action: {},
+        label: {
+            Text("Large")
+                .frame(height: Brand.control.height.lgPt)
+        }
+    )
+    .buttonStyle(.brandMinHitTarget(minSize: 52))
+
+    _ = Button(
+        action: {},
+        label: {
+            Text("Inside Label")
+                .frame(height: Brand.control.height.smPt)
+                .brandMinHitTarget()
+        }
+    )
+}
+
+#if canImport(AppKit) || (canImport(UIKit) && !os(watchOS))
+    @MainActor
+    private func hostedFittingSize<Content: View>(for view: Content) -> CGSize {
+        #if canImport(AppKit)
+            let hostingView = NSHostingView(rootView: view)
+            return hostingView.fittingSize
+        #else
+            let controller = UIHostingController(rootView: view)
+            return controller.sizeThatFits(in: CGSize(width: 200, height: 200))
+        #endif
+    }
+
+    @MainActor
+    @Test func brandMinHitTargetButtonStyleHostedLayoutMeetsMinSizeAndPreservesLargerControls() {
+        let compactButton = Button(
+            action: {},
+            label: {
+                Color.clear
+                    .frame(width: 24, height: Brand.control.height.smPt)
+            }
+        )
+        .buttonStyle(.brandMinHitTarget)
+
+        let compactSize = hostedFittingSize(for: compactButton)
+        #expect(compactSize.width >= Brand.control.height.minHitTargetPt)
+        #expect(compactSize.height >= Brand.control.height.minHitTargetPt)
+
+        let customButton = Button(
+            action: {},
+            label: {
+                Color.clear
+                    .frame(width: 24, height: Brand.control.height.smPt)
+            }
+        )
+        .buttonStyle(.brandMinHitTarget(minSize: 52))
+
+        let customSize = hostedFittingSize(for: customButton)
+        #expect(customSize.width >= 52)
+        #expect(customSize.height >= 52)
+
+        let largeButton = Button(
+            action: {},
+            label: {
+                Color.clear
+                    .frame(width: 60, height: Brand.control.height.lgPt)
+            }
+        )
+        .buttonStyle(.brandMinHitTarget)
+
+        let largeSize = hostedFittingSize(for: largeButton)
+        #expect(largeSize.width >= 60)
+        #expect(largeSize.height >= Brand.control.height.lgPt)
+    }
+#endif
 
 // MARK: - Spacing Tests
 
